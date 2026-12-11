@@ -1,21 +1,30 @@
 import '@fontsource-variable/manrope/wght.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles/base.css';
 import './styles/layout.css';
+import './styles/voyage.css';
 import './styles/sections.css';
 
+import { initAnalytics } from './client/analytics.ts';
+import { initClock } from './client/clock.ts';
 import { initContactForm } from './client/contact-form.ts';
-import { initHeroCanvas } from './client/hero-canvas.ts';
-import { initParallax, initReveal } from './client/motion.ts';
+import { initLens } from './client/lens.ts';
+import { initReveal, initWordReveal } from './client/motion.ts';
 import { initActiveSection, initHeader, initMobileMenu } from './client/navigation.ts';
+import { initTabs } from './client/tabs.ts';
+import { initVoyage } from './client/voyage/index.ts';
 
 initHeader();
 initMobileMenu();
 initActiveSection();
 initReveal();
-initParallax();
+initWordReveal();
+initTabs();
+initLens();
+initClock();
 initContactForm();
-
-const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-canvas]');
-if (canvas) initHeroCanvas(canvas);
+initVoyage();
+initAnalytics();

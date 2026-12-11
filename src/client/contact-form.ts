@@ -1,10 +1,11 @@
 /**
- * Contact form. Behaviour depends on configuration in src/content/site.ts:
- *  - endpoint → POST JSON to the form service and report the real result;
+ * Contact form. Behaviour depends on the page configuration (#site-config):
+ *  - supabase → insert the enquiry into the Supabase table and report the real result;
+ *  - endpoint → POST JSON to a form service and report the real result;
  *  - email    → open the visitor's email app with a pre-filled draft;
- *  - neither  → submission disabled (nothing is pretended to be sent).
+ *  - none     → submission disabled (nothing is pretended to be sent).
  */
-import { CONTACT_COPY, EMAIL_PATTERN, contactMode, type ContactMode } from '../shared/contact-mode.ts';
+import { CONTACT_COPY, EMAIL_PATTERN, contactMode, readSiteConfig, type ContactMode } from '../shared/contact-mode.ts';
 
 interface FormValues {
   name: string;
@@ -112,16 +113,17 @@ export function initContactForm(): void {
   const label = form.querySelector<HTMLElement>('[data-submit-label]');
   if (!status || !button || !label) return;
 
-  const endpoint = form.dataset.endpoint ?? '';
-  const email = form.dataset.email ?? '';
-  const mode = contactMode(endpoint, email);
+  const cfg = readSiteConfig();
+  const { endpoint, email } = cfg;
+  const mode = contactMode({ supabaseUrl: cfg.supabaseUrl, supabaseKey: cfg.supabaseKey, endpoint, email });
   applyMode(form, mode);
 
-  // "Start a conversation" / "Investor enquiries" buttons preselect the topic.
+  // Partnership buttons preselect the topic.
   document.querySelectorAll<HTMLAnchorElement>('a[data-topic]').forEach((link) => {
     link.addEventListener('click', () => {
       const select = form.querySelector<HTMLSelectElement>('#cf-topic');
-      if (select && link.dataset.topic) select.value = link.dataset.topic;
+      const topic = link.dataset.topic;
+      if (select && topic && [...select.options].some((o) => o.value === topic)) select.value = topic;
     });
   });
 
@@ -168,27 +170,59 @@ export function initContactForm(): void {
       return;
     }
 
-    // Endpoint mode
     button.setAttribute('aria-busy', 'true');
     button.disabled = true;
     label.textContent = 'Sending…';
     setStatus(status, null);
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: values.name,
-          email: values.email,
-          organization: values.organization,
-          topic: values.topicLabel,
-          message: values.message,
-          _subject: `[POSIDONIA website] ${values.topicLabel} — ${values.name}`,
-        }),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const sent = (): void => {
       form.reset();
       setStatus(status, 'success', 'Thank you — your message has been sent.', 'We will reply to the email address you provided.');
+    };
+    try {
+      if (mode === 'supabase') {
+        const response = await fetch(`${cfg.supabaseUrl}/rest/v1/contact_messages`, {
+          method: 'POST',
+          headers: {
+            apikey: cfg.supabaseKey,
+            Authorization: `Bearer ${cfg.supabaseKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal',
+          },
+          body: JSON.stringify({
+            name: values.name,
+            email: values.email,
+            organization: values.organization || null,
+            topic: values.topic,
+            message: values.message,
+            page: location.pathname.slice(0, 300),
+          }),
+        });
+        if (!response.ok) {
+          const detail = (await response.json().catch(() => null)) as { message?: string } | null;
+          if (detail?.message?.includes('Duplicate')) {
+            form.reset();
+            setStatus(status, 'success', 'We already have this message.', 'It reached us earlier — no need to send it again.');
+            return;
+          }
+          throw new Error(`HTTP ${response.status}`);
+        }
+        sent();
+      } else {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name: values.name,
+            email: values.email,
+            organization: values.organization,
+            topic: values.topicLabel,
+            message: values.message,
+            _subject: `[POSIDONIA website] ${values.topicLabel} — ${values.name}`,
+          }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        sent();
+      }
     } catch {
       setStatus(
         status,
@@ -201,7 +235,7 @@ export function initContactForm(): void {
     } finally {
       button.removeAttribute('aria-busy');
       button.disabled = false;
-      label.textContent = CONTACT_COPY.endpoint.button;
+      label.textContent = CONTACT_COPY[mode].button;
       status.focus({ preventScroll: false });
     }
   });

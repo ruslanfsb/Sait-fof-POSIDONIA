@@ -1,27 +1,30 @@
-import { company, footer, material, seo } from '../content/site.ts';
+import { company, faq, footer, seo } from '../content/site.ts';
+import type { SiteConfig } from '../shared/contact-mode.ts';
 import { logoSprite } from './brand.ts';
 import { html, raw, type Markup } from './html.ts';
 import {
   aboutSection,
   contactSection,
-  heroSection,
+  faqSection,
   innovationsSection,
-  materialSection,
   partnershipSection,
-  processSectionMarkup,
   roadmapSection,
   siteFooter,
   siteHeader,
   sustainabilitySection,
   teamSection,
+  voyageSection,
 } from './sections.ts';
 
 export type PageId = 'home' | 'privacy';
 
 const abs = (path: string): string => (company.siteUrl ? new URL(path, company.siteUrl).href : path);
 
+/** JSON safe to place inside a <script> element. */
+const scriptJson = (data: unknown): string => JSON.stringify(data).replace(/</g, '\\u003c');
+
 function structuredData(): Markup {
-  const data: Record<string, unknown> = {
+  const org: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: company.name,
@@ -38,22 +41,45 @@ function structuredData(): Markup {
     ],
   };
   if (company.siteUrl) {
-    data.url = company.siteUrl;
-    data.logo = abs('apple-touch-icon.png');
+    org.url = company.siteUrl;
+    org.logo = abs('icon-512.png');
   }
-  if (company.email) data.email = company.email;
+  if (company.email) org.email = company.email;
   const sameAs = company.socials.filter((s) => s.url.trim()).map((s) => s.url);
-  if (sameAs.length) data.sameAs = sameAs;
-  // Escape "<" so the JSON can never close the script element.
-  return raw(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
+  if (sameAs.length) org.sameAs = sameAs;
+
+  // Mirrors the visible FAQ section word for word.
+  const faqPage = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  };
+  return raw(
+    `<script type="application/ld+json">${scriptJson(org)}</script>\n    <script type="application/ld+json">${scriptJson(faqPage)}</script>`,
+  );
+}
+
+/** Public runtime configuration read by the browser scripts. */
+function siteConfig(): Markup {
+  const config: SiteConfig = {
+    supabaseUrl: company.supabase.publishableKey ? company.supabase.url : '',
+    supabaseKey: company.supabase.publishableKey,
+    analytics: company.supabase.analytics && Boolean(company.supabase.publishableKey),
+    endpoint: company.formEndpoint,
+    email: company.email,
+    timeZone: company.timeZone,
+  };
+  return raw(`<script type="application/json" id="site-config">${scriptJson(config)}</script>`);
 }
 
 export function renderHead(page: PageId): Markup {
   const title = page === 'home' ? seo.title : `Privacy Policy — ${company.name}`;
   const description =
-    page === 'home'
-      ? seo.description
-      : `How ${company.name} handles personal data submitted through this website.`;
+    page === 'home' ? seo.description : `How ${company.name} handles personal data submitted through this website.`;
   const path = page === 'home' ? '' : 'privacy.html';
   return html`<title>${title}</title>
     <meta name="description" content="${description}">
@@ -74,6 +100,7 @@ export function renderHead(page: PageId): Markup {
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">
     <meta name="twitter:image" content="${abs('og-image.png')}">
+    ${siteConfig()}
     ${page === 'home' ? structuredData() : ''}`;
 }
 
@@ -81,15 +108,14 @@ function homeBody(): Markup {
   return html`${logoSprite()}
   ${siteHeader('')}
   <main id="main">
-    ${heroSection()}
+    ${voyageSection()}
     ${aboutSection()}
-    ${materialSection()}
     ${innovationsSection()}
-    ${processSectionMarkup()}
     ${sustainabilitySection()}
     ${teamSection()}
     ${roadmapSection()}
     ${partnershipSection()}
+    ${faqSection()}
     ${contactSection()}
   </main>
   ${siteFooter('')}`;
@@ -98,36 +124,39 @@ function homeBody(): Markup {
 function privacyBody(): Markup {
   const contactLine = company.email
     ? html`by email at <a href="mailto:${company.email}">${company.email}</a>`
-    : html`through the <a href="./#contact">contact section</a> of this website`;
+    : html`through the <a href="./#contact">contact form</a> of this website`;
   return html`${logoSprite()}
   ${siteHeader('./')}
   <main id="main" class="legal">
     <div class="container legal-inner">
-      <p class="label"><span>Legal</span></p>
-      <h1 class="h2">Privacy Policy</h1>
+      <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Legal</p>
+      <h1 class="display">Privacy Policy</h1>
       <p class="lead">This policy explains what information this website handles and why. We keep it short because we collect as little as possible.</p>
 
-      <h2 class="h4">Who we are</h2>
-      <p>${company.name} is an early-stage startup based in ${company.location}, researching sustainable materials made from Mediterranean seagrass (${raw(`<em>${material.species}</em>`)}). You can contact us ${contactLine}.</p>
+      <h2>Who we are</h2>
+      <p>${company.name} is an early-stage startup based in ${company.location}, researching sustainable materials made from Mediterranean seagrass (<em>Posidonia oceanica</em>). You can contact us ${contactLine}.</p>
 
-      <h2 class="h4">What this website collects</h2>
-      <p>This website does not use cookies, analytics or advertising trackers. Fonts and all other assets are served from the same address as the website. Like any website, the hosting provider may process technical data such as your IP address in server logs in order to deliver and secure the site.</p>
+      <h2>What this website collects</h2>
+      <p>This website does not use cookies or advertising trackers. Fonts and all other assets are served from the same address as the website. Like any website, the hosting provider may process technical data such as your IP address in server logs in order to deliver and secure the site.</p>
 
-      <h2 class="h4">Contact form</h2>
+      <h2>Anonymous visit statistics</h2>
+      <p>To understand whether the website is useful, we record anonymous page views: the page address, the website you came from (domain only), a device category (mobile, tablet or desktop) and your browser language. We do not use cookies, do not store IP addresses and cannot identify you. If your browser sends a “Do Not Track” or “Global Privacy Control” signal, nothing is recorded.</p>
+
+      <h2>Contact form</h2>
       <p>If you contact us, we receive the details you choose to provide: your name, email address, organization (optional), topic and message.</p>
       <ul>
-        <li>If the form opens your email app, your message is sent by your own email provider only when you press send.</li>
-        <li>If the form sends messages directly, the submission is transmitted to a form-processing service acting on our behalf, which forwards it to us.</li>
+        <li>Messages and visit statistics are stored in a database hosted by Supabase in the European Union (Frankfurt, Germany), which processes them on our behalf. Only the POSIDONIA team can read them.</li>
+        <li>If the form instead opens your email app, your message is sent by your own email provider only when you press send.</li>
       </ul>
       <p>We use these details only to respond to your enquiry and to continue a conversation you started. We do not sell or share them for marketing purposes, and we delete them when they are no longer needed for that purpose.</p>
 
-      <h2 class="h4">Your choices</h2>
+      <h2>Your choices</h2>
       <p>You can ask us at any time what information we hold about you, and ask us to correct or delete it. Contact us ${contactLine}.</p>
 
-      <h2 class="h4">Changes</h2>
+      <h2>Changes</h2>
       <p>We will update this policy as the company and this website develop. The current version is always published on this page.</p>
 
-      <p class="fine-print">Last updated: ${company.copyrightYear}.</p>
+      <p class="fine-print">Last updated: December ${company.copyrightYear}.</p>
       <p><a class="btn btn--dark" href="./"><span>Back to the homepage</span></a></p>
     </div>
   </main>

@@ -16,6 +16,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Public by design (insert-only); kept out of the source code.
+      # Set it in Settings → Secrets and variables → Actions → Variables.
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run build
+      - run: npm run validate:html
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build

@@ -1,0 +1,623 @@
+/* ==================================================================
+   Hero + story: a pinned stage behind seven scrolling blocks
+   ================================================================== */
+
+.voyage {
+  position: relative;
+  background: var(--abyss);
+}
+
+.voyage-stage {
+  --sea: 1;
+  --shore: 0;
+  --lab: 0;
+  --tags: 0;
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100vh;
+  height: 100svh;
+  margin-bottom: -100vh;
+  margin-bottom: -100svh;
+  overflow: hidden;
+}
+
+.voyage-bg,
+.voyage-gl,
+.voyage-canvas,
+.voyage-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.voyage-bg--sea {
+  background:
+    radial-gradient(80% 60% at 78% -5%, rgb(140 184 164 / 0.28), transparent 65%),
+    linear-gradient(180deg, #205b52 0%, #123f37 45%, #0b2a25 100%);
+  opacity: var(--sea);
+}
+
+.voyage-bg--shore {
+  background:
+    radial-gradient(90% 50% at 70% 0%, rgb(255 255 250 / 0.6), transparent 70%),
+    linear-gradient(180deg, #cbdfd4 0%, #dfe5da 36%, #ebe4d3 58%, #e2d6bc 100%);
+  opacity: var(--shore);
+}
+
+.voyage-bg--lab {
+  background-color: #f3f0e8;
+  background-image:
+    linear-gradient(rgb(32 39 36 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(32 39 36 / 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: var(--lab);
+}
+
+.voyage-gl {
+  opacity: 0;
+}
+
+.voyage-stage.has-gl .voyage-gl {
+  opacity: var(--sea);
+}
+
+.voyage-stage.is-ready .voyage-canvas,
+.voyage-stage.is-ready .voyage-gl {
+  animation: voyage-in 1.4s var(--ease);
+}
+
+@keyframes voyage-in {
+  from {
+    filter: opacity(0);
+  }
+  to {
+    filter: opacity(1);
+  }
+}
+
+.voyage-shade {
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(11 42 37 / 0.84) 0%, rgb(11 42 37 / 0.4) 46%, rgb(11 42 37 / 0) 78%),
+    linear-gradient(0deg, rgb(11 42 37 / 0.6) 0%, rgb(11 42 37 / 0) 38%);
+  opacity: var(--sea);
+}
+
+@media (max-width: 759px) {
+  .voyage-shade {
+    background:
+      linear-gradient(0deg, rgb(11 42 37 / 0.88) 0%, rgb(11 42 37 / 0.35) 52%, rgb(11 42 37 / 0) 78%),
+      radial-gradient(120% 60% at 90% -10%, rgb(140 184 164 / 0.2), transparent 65%);
+  }
+}
+
+/* Product labels in the last scene */
+.voyage-tags li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(247 247 242 / 0.86);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  opacity: var(--tags);
+  pointer-events: none;
+}
+
+.voyage-tags .mono {
+  color: var(--teal-700);
+}
+
+/* Chapter navigation (desktop) */
+.voyage-progress {
+  display: none;
+}
+
+@media (min-width: 1080px) {
+  .voyage-progress {
+    position: absolute;
+    right: var(--gutter);
+    top: 50%;
+    z-index: 2;
+    display: block;
+    transform: translateY(-50%);
+    transition: opacity 0.5s var(--ease);
+  }
+
+  .voyage-stage[data-chapter='0'] .voyage-progress {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .voyage-progress ol {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: end;
+  }
+
+  .voyage-progress a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+    color: rgb(247 247 242 / 0.6);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.4s var(--ease);
+  }
+
+  .voyage-stage[data-tone='light'] .voyage-progress a {
+    color: rgb(32 39 36 / 0.5);
+  }
+
+  .voyage-progress .mono {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.1rem;
+    height: 1.6rem;
+    padding: 0 0.4rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+  }
+
+  .voyage-progress-label {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    transition:
+      max-width 0.5s var(--ease),
+      opacity 0.4s var(--ease);
+  }
+
+  .voyage-progress a[aria-current] {
+    color: var(--paper);
+  }
+
+  .voyage-stage[data-tone='light'] .voyage-progress a[aria-current] {
+    color: var(--green-900);
+  }
+
+  .voyage-progress a[aria-current] .voyage-progress-label,
+  .voyage-progress a:hover .voyage-progress-label,
+  .voyage-progress a:focus-visible .voyage-progress-label {
+    max-width: 12rem;
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Blocks
+   ------------------------------------------------------------------ */
+
+.voyage-track {
+  position: relative;
+  z-index: 1;
+}
+
+.voyage-block {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* Hero ------------------------------------------------------------- */
+
+.voyage-hero {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: calc(var(--header-h) + 3rem);
+  color: var(--paper);
+  --focus: var(--sea-300);
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--sea-200);
+}
+
+.hero-eyebrow-mark {
+  width: 1.7rem;
+  height: 1.25rem;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-hero);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+.hero-title .line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.hero-title .line > span {
+  display: inline-block;
+  animation: rise 1.3s var(--ease) both;
+  animation-delay: calc(var(--i) * 140ms + 120ms);
+}
+
+.hero-title em {
+  font-style: italic;
+}
+
+.hero-title .line:last-child > span {
+  color: var(--sea-300);
+}
+
+.hero-lead {
+  max-width: 34rem;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: rgb(247 247 242 / 0.84);
+  animation: fade-up 1.2s var(--ease) 0.5s both;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: clamp(2rem, 4vw, 2.75rem);
+  animation: fade-up 1.2s var(--ease) 0.65s both;
+}
+
+.hero-meta {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  margin-top: clamp(3rem, 9vh, 6rem);
+  padding-block: 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.hero-meta::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  right: var(--gutter);
+  height: 1px;
+  background: rgb(247 247 242 / 0.18);
+}
+
+.stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgb(247 247 242 / 0.86);
+}
+
+.stage-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--leaf);
+  box-shadow: 0 0 0 4px rgb(102 170 48 / 0.22);
+}
+
+.hero-coords {
+  display: none;
+  color: rgb(247 247 242 / 0.62);
+}
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgb(247 247 242 / 0.86);
+  text-decoration: none;
+}
+
+/* Visually hidden on small screens, still the link's accessible name */
+.scroll-cue > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.scroll-cue-line {
+  position: relative;
+  width: 1px;
+  height: 2.5rem;
+  overflow: hidden;
+  background: rgb(247 247 242 / 0.25);
+}
+
+.scroll-cue-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  animation: cue 2.4s var(--ease) infinite;
+}
+
+@media (min-width: 900px) {
+  .hero-meta {
+    grid-template-columns: auto 1fr auto;
+    gap: 2.5rem;
+  }
+
+  .hero-coords {
+    display: block;
+    justify-self: center;
+  }
+
+  .scroll-cue > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* Chapters ----------------------------------------------------------- */
+
+.chapter {
+  align-items: flex-end;
+  padding-block: calc(var(--header-h) + 2rem) max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.chapter > .container {
+  width: 100%;
+}
+
+.chapter-card {
+  max-width: 31rem;
+  padding: clamp(1.35rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+}
+
+.chapter--sea .chapter-card {
+  --accent: var(--sea-300);
+  --fg: var(--paper);
+  --fg-muted: rgb(247 247 242 / 0.8);
+  --line: rgb(247 247 242 / 0.16);
+  --line-strong: rgb(247 247 242 / 0.4);
+  --focus: var(--sea-300);
+  color: var(--paper);
+  background: rgb(11 42 37 / 0.6);
+  border: 1px solid rgb(247 247 242 / 0.12);
+}
+
+.chapter--shore .chapter-card,
+.chapter--lab .chapter-card {
+  color: var(--ink);
+  background: rgb(247 247 242 / 0.82);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 60px -40px rgb(18 63 55 / 0.45);
+}
+
+.chapter-kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.chapter-numeral {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.chapter-title {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.45rem + 2.1vw, 3.35rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.chapter-card > p:not(.chapter-kicker) {
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+}
+
+.chapter-card > p + p {
+  margin-top: 0.7rem;
+}
+
+.chapter-fact {
+  padding-top: 1rem;
+  margin-top: 1.1rem !important;
+  border-top: 1px solid var(--line);
+  color: var(--fg) !important;
+}
+
+.chapter-fact a {
+  color: var(--accent);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.chapter-commitment {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.1rem !important;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--green-900);
+  color: rgb(247 247 242 / 0.92) !important;
+  line-height: 1.5;
+}
+
+.chapter-commitment .icon-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--leaf);
+}
+
+.process-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+}
+
+.process-strip li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.process-strip .mono {
+  color: var(--accent);
+}
+
+.process-strip li.is-next {
+  border-style: dashed;
+  color: var(--fg-muted);
+}
+
+.chapter-note {
+  margin-top: 0.7rem !important;
+  font-size: 0.78rem !important;
+}
+
+.chapter-cta {
+  margin-top: 1.1rem !important;
+}
+
+.chapter-cta .link-arrow {
+  color: var(--accent);
+}
+
+@media (min-width: 760px) {
+  .chapter {
+    align-items: center;
+    padding-block: 12vh;
+  }
+
+  .process-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 759px) {
+  .chapter-card {
+    max-width: none;
+    padding: 1.1rem 1.15rem 1.2rem;
+  }
+
+  .chapter-kicker {
+    margin-bottom: 0.6rem;
+  }
+
+  .chapter-numeral {
+    font-size: 1.5rem;
+  }
+
+  .chapter-title {
+    margin-bottom: 0.6rem;
+    font-size: 1.85rem;
+  }
+
+  .chapter-card > p:not(.chapter-kicker) {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .chapter-commitment {
+    padding: 0.8rem 0.9rem;
+  }
+
+  .process-strip {
+    gap: 0.3rem;
+  }
+
+  .process-strip li {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .voyage-tags li {
+    max-width: 29vw;
+    padding: 0.25rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .voyage-tags .mono {
+    display: none;
+  }
+}

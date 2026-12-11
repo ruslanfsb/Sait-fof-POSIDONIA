@@ -1,4 +1,4 @@
-/** Scroll reveal and the subtle hero parallax. Both respect prefers-reduced-motion. */
+/** Scroll reveal and the word-by-word statement highlight. Both respect prefers-reduced-motion. */
 
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -17,28 +17,39 @@ export function initReveal(): void {
         }
       }
     },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.06 },
   );
   items.forEach((el) => observer.observe(el));
 }
 
-export function initParallax(): void {
-  const media = document.querySelector<HTMLElement>('.hero-media');
-  const content = document.querySelector<HTMLElement>('[data-hero-content]');
-  const hero = document.querySelector<HTMLElement>('.hero');
-  if (!media || !content || !hero || reducedMotion()) return;
-
+/** Lights up the words of a statement as it moves through the viewport. */
+export function initWordReveal(): void {
+  const statements = [...document.querySelectorAll<HTMLElement>('[data-words]')];
+  if (!statements.length) return;
+  if (reducedMotion()) {
+    statements.forEach((s) => s.classList.add('is-lit'));
+    return;
+  }
+  const entries = statements.map((el) => ({ el, words: [...el.querySelectorAll<HTMLElement>('.w')], lit: -1 }));
+  document.documentElement.classList.add('has-word-reveal');
   let ticking = false;
+
   const update = (): void => {
-    const y = window.scrollY;
-    const h = hero.offsetHeight;
-    if (y <= h) {
-      media.style.transform = `translate3d(0, ${(y * 0.25).toFixed(1)}px, 0)`;
-      content.style.transform = `translate3d(0, ${(y * 0.12).toFixed(1)}px, 0)`;
-      content.style.opacity = String(Math.max(0, 1 - (y / h) * 1.3));
-    }
     ticking = false;
+    const vh = window.innerHeight;
+    for (const entry of entries) {
+      const rect = entry.el.getBoundingClientRect();
+      // 0 when the block's top reaches 85% of the viewport, 1 when its bottom reaches 55%.
+      const start = vh * 0.85;
+      const end = vh * 0.55;
+      const progress = Math.min(1, Math.max(0, (start - rect.top) / (start - end + rect.height)));
+      const count = Math.round(progress * entry.words.length);
+      if (count === entry.lit) continue;
+      entry.words.forEach((w, i) => w.classList.toggle('is-lit', i < count));
+      entry.lit = count;
+    }
   };
+
   window.addEventListener(
     'scroll',
     () => {
@@ -49,4 +60,6 @@ export function initParallax(): void {
     },
     { passive: true },
   );
+  window.addEventListener('resize', update);
+  update();
 }
