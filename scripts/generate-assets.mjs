@@ -65,6 +65,8 @@ const dataUrl = (path) =>
   `data:font/woff2;base64,${readFileSync(resolve(root, 'node_modules', path)).toString('base64')}`;
 const manrope = dataUrl('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2');
 const mono = dataUrl('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2');
+const serif = dataUrl('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2');
+const serifItalic = dataUrl('@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2');
 
 // Deterministic meadow for the social image
 let seed = 9;
@@ -85,6 +87,8 @@ for (let i = 0; i < 70; i++) {
 const ogHtml = `<!doctype html><html><head><style>
 @font-face { font-family: Manrope; src: url(${manrope}) format('woff2-variations'); font-weight: 200 800; }
 @font-face { font-family: Plex; src: url(${mono}) format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; src: url(${serif}) format('woff2'); font-style: normal; }
+@font-face { font-family: 'Instrument Serif'; src: url(${serifItalic}) format('woff2'); font-style: italic; }
 html, body { margin: 0; }
 .og { position: relative; width: 1200px; height: 630px; overflow: hidden; background: ${GREEN}; color: ${PAPER}; font-family: Manrope; }
 .og svg.meadow { position: absolute; inset: 0; }
@@ -93,7 +97,8 @@ html, body { margin: 0; }
 .brand { display: flex; align-items: center; gap: 18px; }
 .brand .mark { width: 74px; height: 54px; }
 .brand .word { width: 210px; height: 24px; }
-h1 { margin: 0; font-weight: 500; font-size: 76px; line-height: 1; letter-spacing: -.04em; max-width: 860px; }
+h1 { margin: 0; font-family: 'Instrument Serif'; font-weight: 400; font-size: 96px; line-height: .95; letter-spacing: -.01em; max-width: 900px; }
+h1 em { font-style: italic; }
 h1 span { color: ${SEA}; display: block; }
 p { margin: 0; font-family: Plex; font-size: 20px; color: rgba(247,247,242,.72); }
 </style></head><body><div class="og">
@@ -104,7 +109,7 @@ p { margin: 0; font-family: Plex; font-size: 20px; color: rgba(247,247,242,.72);
     <svg class="mark" viewBox="${LOGO.mark.viewBox}">${standaloneMark('reversed')}</svg>
     <svg class="word" viewBox="${LOGO.wordmark.viewBox}"><path d="${LOGO.wordmark.text}" fill="${PAPER}"/></svg>
   </div>
-  <h1>From the Mediterranean.<span>For a Sustainable Future.</span></h1>
+  <h1>From the <em>Mediterranean.</em><span>For a Sustainable Future.</span></h1>
   <p>Natural insulation &amp; eco-plastic from Mediterranean seagrass · Cyprus</p>
 </div></div></body></html>`;
 

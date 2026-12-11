@@ -2,32 +2,65 @@ import {
   about,
   company,
   contact,
+  faq,
   footer,
   hero,
   innovations,
-  material,
   navigation,
   partnership,
-  processSection,
+  processStages,
   roadmap,
+  story,
   sustainability,
   team,
+  type Chapter,
   type Founder,
   type Product,
 } from '../content/site.ts';
 import { CONTACT_COPY, contactMode } from '../shared/contact-mode.ts';
-import { arrowIcon, ecosystemDiagram, externalIcon, processIcon, productArt } from './art.ts';
-import { brandLockup, brandMark } from './brand.ts';
-import { html, pad2, type Markup } from './html.ts';
+import { arrowIcon, checkIcon, externalIcon, founderPortrait, plusIcon } from './art.ts';
+import { brandLockup, brandMark, brandWordmark } from './brand.ts';
+import { escapeHtml, html, pad2, raw, type Markup } from './html.ts';
 
 /* ------------------------------------------------------------------ */
-/* Shared pieces                                                       */
+/* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-function sectionHead(opts: { index: number; label: string; title: string; id: string; intro?: string; aside?: Markup }): Markup {
-  return html`<header class="section-head" data-reveal>
-    <p class="label"><span class="label-index">${pad2(opts.index)}</span><span>${opts.label}</span></p>
-    <h2 class="h2" id="${opts.id}">${opts.title}</h2>
+/** Escapes text and turns *words* into <em>words</em>. */
+function emph(text: string): Markup {
+  return raw(escapeHtml(text).replace(/\*([^*]+)\*/g, '<em>$1</em>'));
+}
+
+/** Splits a statement into word spans for the scroll-linked reveal (punctuation stays attached). */
+function words(text: string): Markup {
+  const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean);
+  const out: string[] = [];
+  for (const part of parts) {
+    const italic = part.startsWith('*') && part.endsWith('*');
+    const clean = italic ? part.slice(1, -1) : part;
+    const glued = !italic && out.length > 0 && !/^\s/.test(clean);
+    clean
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((word, i) => {
+        const w = italic ? `<em>${escapeHtml(word)}</em>` : escapeHtml(word);
+        if (i === 0 && glued) out[out.length - 1] = out[out.length - 1]!.replace(/<\/span>$/, `${w}</span>`);
+        else out.push(`<span class="w">${w}</span>`);
+      });
+  }
+  return raw(out.join(' '));
+}
+
+function eyebrow(label: string, id?: string, tag: 'p' | 'h2' = 'p'): Markup {
+  return tag === 'h2'
+    ? html`<h2 class="eyebrow" ${id ? html`id="${id}"` : ''}><span class="eyebrow-line" aria-hidden="true"></span>${label}</h2>`
+    : html`<p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>${label}</p>`;
+}
+
+function sectionHead(opts: { label: string; title: string; id: string; intro?: string; aside?: Markup; wide?: boolean }): Markup {
+  return html`<header class="section-head${opts.wide ? ' section-head--wide' : ''}" data-reveal>
+    ${eyebrow(opts.label)}
+    <h2 class="display" id="${opts.id}">${emph(opts.title)}</h2>
     ${opts.intro ? html`<p class="section-intro">${opts.intro}</p>` : ''}
     ${opts.aside ?? ''}
   </header>`;
@@ -46,18 +79,19 @@ const activeSocials = (): { label: string; url: string }[] => company.socials.fi
 export function siteHeader(base: string): Markup {
   return html`<a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header" data-header>
-    <div class="container header-inner">
+    <div class="header-bar">
       ${brandLockup(base ? base : '#top')}
       <nav class="site-nav" aria-label="Primary">
         <ul>
           ${navigation.map((item) => html`<li><a href="${base}#${item.id}" data-nav-link="${item.id}">${item.label}</a></li>`)}
         </ul>
       </nav>
-      <a class="btn btn--small header-cta" href="${base}#partner"><span>Partner With Us</span></a>
+      <a class="btn btn--small header-cta" href="${base}#partner"><span>Partner with us</span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
         <span class="sr-only" data-menu-label>Open menu</span>
         <span class="menu-icon" aria-hidden="true"><span></span><span></span></span>
       </button>
+      <span class="header-progress" aria-hidden="true" data-scroll-progress></span>
     </div>
   </header>
   <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
@@ -69,27 +103,29 @@ export function siteHeader(base: string): Markup {
         <li style="--i:${navigation.length}"><a href="${base}#contact" data-menu-link><span class="mono">${pad2(navigation.length + 1)}</span>Contact</a></li>
       </ol>
       <div class="mobile-menu-foot">
-        ${button('Partner With Us', `${base}#partner`, 'btn--light', html`data-menu-link`)}
-        <p class="mono">POSIDONIA · ${company.location}</p>
+        ${button('Partner with us', `${base}#partner`, 'btn--light', html`data-menu-link`)}
+        <p class="mono">POSIDONIA · ${company.location} · <span data-cyprus-time>Local time</span></p>
       </div>
     </nav>
   </div>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 1 · Hero                                                            */
+/* Hero + story ("voyage")                                             */
 /* ------------------------------------------------------------------ */
 
-export function heroSection(): Markup {
-  return html`<section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="hero-media" aria-hidden="true">
-      <canvas class="hero-canvas" data-hero-canvas></canvas>
-      <div class="hero-shade"></div>
-    </div>
-    <div class="container hero-inner" data-hero-content>
+function heroBlock(): Markup {
+  const [line1 = '', line2 = ''] = hero.title;
+  const accent = hero.accent;
+  const first = line1.includes(accent)
+    ? html`${line1.slice(0, line1.indexOf(accent))}<em>${accent}</em>${line1.slice(line1.indexOf(accent) + accent.length)}`
+    : html`${line1}`;
+  return html`<div class="voyage-block voyage-hero" data-block="0">
+    <div class="container hero-inner">
       <p class="hero-eyebrow">${brandMark('hero-eyebrow-mark')}<span>${hero.eyebrow}</span></p>
       <h1 class="hero-title" id="hero-title">
-        ${hero.title.map((line, i) => html`<span class="line" style="--i:${i}"><span>${line}</span></span>`)}
+        <span class="line" style="--i:0"><span>${first}</span></span>
+        <span class="line" style="--i:1"><span>${line2}</span></span>
       </h1>
       <p class="hero-lead">${hero.lead}</p>
       <div class="hero-actions">
@@ -97,43 +133,93 @@ export function heroSection(): Markup {
         ${button(hero.secondaryCta.label, hero.secondaryCta.href, 'btn--outline-light')}
       </div>
     </div>
-    <div class="container hero-foot">
+    <div class="container hero-meta">
       <p class="stage-pill"><span class="stage-dot" aria-hidden="true"></span>${hero.stage}</p>
-      <p class="hero-figure mono" aria-hidden="true">${hero.figure}</p>
-      <a class="scroll-cue" href="#about" aria-label="Scroll to About POSIDONIA"><span></span></a>
+      <p class="hero-coords mono">${hero.coordinates}</p>
+      <a class="scroll-cue" href="#story"><span class="scroll-cue-line" aria-hidden="true"></span><span>${hero.scrollHint}</span></a>
+    </div>
+  </div>`;
+}
+
+function processStrip(): Markup {
+  return html`<ol class="process-strip" aria-label="Proposed process">
+    ${processStages.map(
+      (s, i) => html`<li class="${s.shown ? 'is-shown' : 'is-next'}"><span class="mono">${pad2(i + 1)}</span>${s.title}</li>`,
+    )}
+  </ol>
+  <p class="chapter-note">${story.processNote}</p>`;
+}
+
+function chapterBlock(ch: Chapter, i: number): Markup {
+  const n = i + 1;
+  return html`<article class="voyage-block chapter chapter--${ch.theme}" id="${ch.id}" data-block="${n}" aria-labelledby="ch-${n}-title">
+    <div class="container">
+      <div class="chapter-card">
+        <p class="chapter-kicker"><span class="chapter-numeral">${ch.numeral}</span><span>${ch.kicker}</span></p>
+        <h2 class="chapter-title" id="ch-${n}-title">${ch.title}</h2>
+        ${ch.text.map((t) => html`<p>${t}</p>`)}
+        ${ch.fact
+          ? html`<p class="chapter-fact">${ch.fact.text} <a href="${ch.fact.source.url}" target="_blank" rel="noopener noreferrer">Source: ${ch.fact.source.label}${externalIcon()}<span class="sr-only"> (opens in a new tab)</span></a></p>`
+          : ''}
+        ${ch.commitment ? html`<p class="chapter-commitment">${checkIcon()}<span>${ch.commitment}</span></p>` : ''}
+        ${ch.showProcess ? processStrip() : ''}
+        ${ch.cta ? html`<p class="chapter-cta"><a class="link-arrow" href="${ch.cta.href}">${ch.cta.label}${arrowIcon()}</a></p>` : ''}
+      </div>
+    </div>
+  </article>`;
+}
+
+export function voyageSection(): Markup {
+  const chapters = story.chapters;
+  return html`<section class="voyage" aria-labelledby="hero-title" data-voyage>
+    <div class="voyage-stage" data-voyage-stage>
+      <div class="voyage-bg voyage-bg--sea" aria-hidden="true"></div>
+      <div class="voyage-bg voyage-bg--shore" aria-hidden="true"></div>
+      <div class="voyage-bg voyage-bg--lab" aria-hidden="true"></div>
+      <canvas class="voyage-gl" aria-hidden="true" data-voyage-gl></canvas>
+      <canvas class="voyage-canvas" aria-hidden="true" data-voyage-canvas></canvas>
+      <div class="voyage-shade" aria-hidden="true"></div>
+      <ul class="voyage-tags" aria-hidden="true" data-voyage-tags>
+        ${innovations.products.map((p, i) => html`<li data-tag="${i}"><span class="mono">${pad2(i + 1)}</span>${p.name}</li>`)}
+      </ul>
+      <nav class="voyage-progress" aria-label="${story.label}">
+        <ol>
+          ${chapters.map(
+            (ch, i) => html`<li><a href="#${ch.id}" data-chapter-link="${i + 1}"><span class="mono">${ch.numeral}</span><span class="voyage-progress-label">${ch.kicker.replace(/^Stage \d+ · /, '')}</span></a></li>`,
+          )}
+        </ol>
+      </nav>
+    </div>
+    <div class="voyage-track" id="top">
+      ${heroBlock()}
+      ${chapters.map(chapterBlock)}
     </div>
   </section>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 2 · About                                                           */
+/* About                                                               */
 /* ------------------------------------------------------------------ */
 
 export function aboutSection(): Markup {
-  return html`<section class="section section--paper" id="about" aria-labelledby="about-title">
+  return html`<section class="section section--paper about" id="about" aria-labelledby="about-title">
     <div class="container">
+      ${eyebrow(about.label, 'about-title', 'h2')}
+      <p class="statement" data-words>${words(about.statement)}</p>
       <div class="about-grid">
-        ${sectionHead({ index: 1, label: about.label, title: about.title, id: 'about-title' })}
-        <div class="about-copy" data-reveal>
-          ${about.paragraphs.map((p, i) => html`<p class="${i === 0 ? 'lead' : ''}">${p}</p>`)}
+        <figure class="philosophy" data-reveal>
+          <blockquote><p>${about.philosophy}</p></blockquote>
+          <figcaption class="mono">Our philosophy</figcaption>
+        </figure>
+        <div class="pillars">
+          ${about.pillars.map(
+            (p, i) => html`<article class="pillar" data-reveal style="--d:${i}">
+              <h3 class="pillar-title"><span class="mono">${pad2(i + 1)}</span>${p.title}</h3>
+              <p>${p.text}</p>
+            </article>`,
+          )}
         </div>
       </div>
-
-      <figure class="philosophy" data-reveal>
-        <blockquote><p>${about.philosophy}</p></blockquote>
-        <figcaption class="mono">Our philosophy</figcaption>
-      </figure>
-
-      <div class="pillars">
-        ${about.pillars.map(
-          (p, i) => html`<article class="pillar" data-reveal style="--d:${i}">
-            <p class="mono pillar-index">${pad2(i + 1)}</p>
-            <h3 class="h4">${p.title}</h3>
-            <p>${p.text}</p>
-          </article>`,
-        )}
-      </div>
-
       <dl class="facts" data-reveal>
         ${about.facts.map((f) => html`<div class="fact"><dt class="mono">${f.label}</dt><dd>${f.value}</dd></div>`)}
       </dl>
@@ -142,96 +228,47 @@ export function aboutSection(): Markup {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3 · The power of Posidonia                                          */
+/* Innovations ("specimen cabinet")                                     */
 /* ------------------------------------------------------------------ */
 
-export function materialSection(): Markup {
-  return html`<section class="section section--sand" id="posidonia" aria-labelledby="posidonia-title">
-    <div class="container">
-      ${sectionHead({
-        index: 2,
-        label: material.label,
-        title: material.title,
-        id: 'posidonia-title',
-        intro: material.intro,
-        aside: html`<p class="species mono"><em>${material.species}</em></p>`,
-      })}
-
-      <figure class="diagram" data-reveal>
-        <div class="diagram-canvas">
-          ${ecosystemDiagram('From living meadow to beach-cast deposit: how Posidonia leaves reach the shore')}
-        </div>
-        <ol class="diagram-steps">
-          ${material.diagramSteps.map(
-            (s, i) => html`<li><span class="step-num" aria-hidden="true">${i + 1}</span><div><strong>${s.title}</strong><span>${s.text}</span></div></li>`,
-          )}
-        </ol>
-        <figcaption class="mono">${material.diagramCaption}</figcaption>
-      </figure>
-
-      <div class="material-facts">
-        ${material.facts.map(
-          (f, i) => html`<article class="material-fact" data-reveal style="--d:${i % 2}">
-            <p class="mono">${pad2(i + 1)}</p>
-            <h3 class="h4">${f.title}</h3>
-            <p>${f.text}</p>
-            ${'source' in f && f.source
-              ? html`<a class="source-link" href="${f.source.url}" target="_blank" rel="noopener noreferrer">${f.source.label}${externalIcon()}<span class="sr-only"> (opens in a new tab)</span></a>`
-              : ''}
-          </article>`,
-        )}
-      </div>
-
-      <aside class="commitment" data-reveal aria-label="Sourcing commitment">
-        ${brandMark('commitment-mark')}
-        <p>${material.commitment}</p>
-      </aside>
+function specimen(p: Product, i: number): Markup {
+  return html`<article class="specimen${i % 2 ? ' specimen--flip' : ''}" data-reveal aria-labelledby="specimen-${i + 1}">
+    <div class="specimen-visual" data-lens>
+      <img class="specimen-art" src="art/${p.art}.svg" alt="Illustration of ${p.name.toLowerCase()} (conceptual)" width="600" height="440" loading="lazy" decoding="async">
+      <div class="lens" aria-hidden="true"><div class="lens-view" data-lens-view><img src="art/${p.art}-micro.svg" alt="" width="600" height="440" loading="lazy" decoding="async"></div></div>
+      <p class="specimen-hint mono" aria-hidden="true"><span class="hint-pointer">Move to inspect the structure</span><span class="hint-touch">Micro-structure, illustrated</span></p>
     </div>
-  </section>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* 4 · Innovations                                                     */
-/* ------------------------------------------------------------------ */
-
-function productCard(p: Product, i: number): Markup {
-  return html`<article class="product" data-reveal style="--d:${i}">
-    <div class="product-visual">
-      ${productArt(p.art)}
-      <span class="product-index mono" aria-hidden="true">${pad2(i + 1)}</span>
-    </div>
-    <div class="product-body">
-      <p class="status status--development"><span class="status-dot" aria-hidden="true"></span>${p.statusLabel}</p>
-      <h3 class="h3">${p.name}</h3>
-      <p class="product-summary">${p.summary}</p>
-      <div class="product-focus">
-        <p class="mono">${p.focusLabel}</p>
-        <ul class="chips">${p.focus.map((f) => html`<li>${f}</li>`)}</ul>
+    <div class="specimen-card">
+      <div class="specimen-top">
+        <p class="specimen-code mono">Specimen ${pad2(i + 1)}</p>
+        <p class="status"><span class="status-dot" aria-hidden="true"></span>${p.statusLabel}</p>
       </div>
-      ${p.note ? html`<p class="product-note">${p.note}</p>` : ''}
+      <h3 class="specimen-name" id="specimen-${i + 1}">${p.name}</h3>
+      <p class="specimen-summary">${p.summary}</p>
+      <dl class="specimen-data">
+        <div><dt class="mono">Base material</dt><dd>${p.base}</dd></div>
+        <div><dt class="mono">Applications</dt><dd>${p.applications}</dd></div>
+        <div><dt class="mono">${p.focusLabel}</dt><dd><ul class="chips">${p.focus.map((f) => html`<li>${f}</li>`)}</ul></dd></div>
+        <div><dt class="mono">Micro-structure</dt><dd>${p.micro} <span class="muted">(illustration)</span></dd></div>
+      </dl>
+      ${p.note ? html`<p class="specimen-note">${p.note}</p>` : ''}
     </div>
   </article>`;
 }
 
 export function innovationsSection(): Markup {
-  const future = innovations.future;
-  return html`<section class="section section--paper" id="innovations" aria-labelledby="innovations-title">
+  const f = innovations.future;
+  return html`<section class="section section--sand" id="innovations" aria-labelledby="innovations-title">
     <div class="container">
-      ${sectionHead({
-        index: 3,
-        label: innovations.label,
-        title: innovations.title,
-        id: 'innovations-title',
-        intro: innovations.intro,
-      })}
-      <div class="products">${innovations.products.map(productCard)}</div>
+      ${sectionHead({ label: innovations.label, title: innovations.title, id: 'innovations-title', intro: innovations.intro })}
+      <div class="specimens">${innovations.products.map(specimen)}</div>
       <aside class="future" data-reveal aria-labelledby="future-title">
         <div class="future-head">
-          <p class="status status--research"><span class="status-dot" aria-hidden="true"></span>${future.label}</p>
-          <h3 class="h4" id="future-title">${future.title}</h3>
+          <p class="status status--research"><span class="status-dot" aria-hidden="true"></span>${f.label}</p>
+          <h3 class="future-title" id="future-title">${f.title}</h3>
         </div>
-        <ul class="chips">${future.items.map((item) => html`<li>${item}</li>`)}</ul>
-        <p class="future-note">${future.note}</p>
+        <ul class="chips chips--dashed">${f.items.map((item) => html`<li>${item}</li>`)}</ul>
+        <p class="future-note">${f.note}</p>
       </aside>
       <p class="fine-print" data-reveal>${innovations.disclaimer}</p>
     </div>
@@ -239,139 +276,106 @@ export function innovationsSection(): Markup {
 }
 
 /* ------------------------------------------------------------------ */
-/* 5 · Process                                                         */
-/* ------------------------------------------------------------------ */
-
-export function processSectionMarkup(): Markup {
-  return html`<section class="section section--dark" id="process" aria-labelledby="process-title">
-    <div class="container">
-      ${sectionHead({
-        index: 4,
-        label: processSection.label,
-        title: processSection.title,
-        id: 'process-title',
-        intro: processSection.intro,
-        aside: html`<p class="badge">${processSection.badge}</p>`,
-      })}
-      <ol class="process" data-reveal>
-        ${processSection.steps.map(
-          (s, i) => html`<li class="process-step" style="--d:${i}">
-            <div class="process-node"><span class="process-icon">${processIcon(s.icon)}</span></div>
-            <p class="mono process-num">Stage ${pad2(i + 1)}</p>
-            <h3 class="h4">${s.title}</h3>
-            <p>${s.text}</p>
-          </li>`,
-        )}
-      </ol>
-    </div>
-  </section>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* 6 · Sustainability                                                  */
+/* Sustainability                                                      */
 /* ------------------------------------------------------------------ */
 
 export function sustainabilitySection(): Markup {
-  return html`<section class="section section--sand" id="sustainability" aria-labelledby="sustainability-title">
+  return html`<section class="section section--dark grain" id="sustainability" aria-labelledby="sustainability-title">
     <div class="container">
-      ${sectionHead({
-        index: 5,
-        label: sustainability.label,
-        title: sustainability.title,
-        id: 'sustainability-title',
-        intro: sustainability.intro,
-      })}
-      <div class="sustain-grid">
+      ${sectionHead({ label: sustainability.label, title: sustainability.title, id: 'sustainability-title', intro: sustainability.intro })}
+      <div class="charter">
+        <div class="commitments" data-reveal>
+          <h3 class="commitments-title mono">${sustainability.commitmentsTitle}</h3>
+          <ol>
+            ${sustainability.commitments.map((c, i) => html`<li><span class="commitment-num mono">${pad2(i + 1)}</span><span class="commitment-text">${c}</span></li>`)}
+          </ol>
+        </div>
         <div class="principles">
           ${sustainability.principles.map(
-            (p, i) => html`<article class="principle" data-reveal style="--d:${i % 3}">
-              <p class="mono">${pad2(i + 1)}</p>
-              <h3 class="h4">${p.title}</h3>
+            (p, i) => html`<article class="principle" data-reveal style="--d:${i % 2}">
+              <h3 class="principle-title"><span class="mono">${pad2(i + 1)}</span>${p.title}</h3>
               <p>${p.text}</p>
             </article>`,
           )}
         </div>
-        <aside class="commitments" data-reveal aria-labelledby="commitments-title">
-          <h3 class="h4" id="commitments-title">${sustainability.commitmentsTitle}</h3>
-          <ul>
-            ${sustainability.commitments.map(
-              (c) => html`<li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m4.5 10.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${c}</span></li>`,
-            )}
-          </ul>
-        </aside>
       </div>
     </div>
   </section>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 7 · Team                                                            */
+/* Team                                                                */
 /* ------------------------------------------------------------------ */
 
 function founderCard(f: Founder, i: number): Markup {
   const portrait = f.photo
-    ? html`<img class="founder-photo" src="${f.photo}" alt="${f.name ? `Portrait of ${f.name}` : f.role}" width="96" height="96" loading="lazy" decoding="async">`
-    : html`<div class="founder-monogram" aria-hidden="true"><span>${f.monogram}</span></div>`;
+    ? html`<img class="founder-photo" src="${f.photo}" alt="${f.name ? `Portrait of ${f.name}` : f.role}" width="480" height="480" loading="lazy" decoding="async">`
+    : founderPortrait(i, f.monogram);
   return html`<article class="founder" data-reveal style="--d:${i % 2}">
-    <div class="founder-top">
-      ${portrait}
-      <div>
-        <p class="mono founder-kicker">${f.name ? 'Co-founder' : `Co-founder · ${pad2(i + 1)}`}</p>
-        ${f.name ? html`<p class="founder-name">${f.name}</p>` : ''}
-        <h3 class="h4 founder-role">${f.role}</h3>
-      </div>
+    <div class="founder-portrait">${portrait}</div>
+    <div class="founder-body">
+      <p class="mono founder-kicker">Co-founder · ${pad2(i + 1)}</p>
+      ${f.name ? html`<p class="founder-name">${f.name}</p>` : ''}
+      <h3 class="founder-role">${f.role}</h3>
+      <p class="founder-summary">${f.summary}</p>
+      <ul class="founder-list">${f.responsibilities.map((r) => html`<li>${r}</li>`)}</ul>
     </div>
-    <p class="founder-summary">${f.summary}</p>
-    <ul class="founder-list">${f.responsibilities.map((r) => html`<li>${r}</li>`)}</ul>
   </article>`;
 }
 
 export function teamSection(): Markup {
   return html`<section class="section section--paper" id="team" aria-labelledby="team-title">
     <div class="container">
-      ${sectionHead({ index: 6, label: team.label, title: team.title, id: 'team-title', intro: team.intro })}
+      ${sectionHead({ label: team.label, title: team.title, id: 'team-title', intro: team.intro })}
       <div class="founders">${team.founders.map(founderCard)}</div>
+      <p class="fine-print" data-reveal>Portraits are generated artwork until founder photos are published.</p>
     </div>
   </section>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 8 · Roadmap & future facility                                       */
+/* Roadmap & future facility                                           */
 /* ------------------------------------------------------------------ */
 
 export function roadmapSection(): Markup {
   const f = roadmap.facility;
-  return html`<section class="section section--teal" id="roadmap" aria-labelledby="roadmap-title">
+  return html`<section class="section section--teal grain" id="roadmap" aria-labelledby="roadmap-title">
     <div class="container">
-      ${sectionHead({ index: 7, label: roadmap.label, title: roadmap.title, id: 'roadmap-title', intro: roadmap.intro })}
+      ${sectionHead({ label: roadmap.label, title: roadmap.title, id: 'roadmap-title', intro: roadmap.intro })}
 
-      <ol class="roadmap" data-reveal>
-        ${roadmap.stages.map(
-          (s, i) => html`<li class="roadmap-stage${s.current ? ' is-current' : ''}" style="--d:${i}" ${s.current ? html`aria-current="step"` : ''}>
-            <div class="roadmap-marker" aria-hidden="true"><span></span></div>
-            ${s.current ? html`<p class="roadmap-here">${roadmap.currentLabel}</p>` : ''}
-            <p class="mono">Stage ${pad2(i + 1)}</p>
-            <h3 class="h4">${s.title}</h3>
-            <p>${s.text}</p>
-          </li>`,
-        )}
-      </ol>
+      <div class="roadmap-wrap" data-reveal>
+        <svg class="roadmap-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="roadmap-wave-done" d="M0 30 C100 6 200 54 300 30" />
+          <path class="roadmap-wave-next" d="M300 30 C400 6 500 54 600 30 C700 6 800 54 900 30 C1000 6 1100 54 1200 30" />
+        </svg>
+        <ol class="roadmap">
+          ${roadmap.stages.map(
+            (s, i) => html`<li class="roadmap-stage${s.current ? ' is-current' : ''}" style="--d:${i}" ${s.current ? html`aria-current="step"` : ''}>
+              <div class="roadmap-marker" aria-hidden="true"><span></span></div>
+              ${s.current ? html`<p class="roadmap-here">${roadmap.currentLabel}</p>` : ''}
+              <p class="mono roadmap-num">Stage ${pad2(i + 1)}</p>
+              <h3 class="roadmap-title">${s.title}</h3>
+              <p>${s.text}</p>
+            </li>`,
+          )}
+        </ol>
+      </div>
 
       <div class="focus-grid">
         <div class="focus" data-reveal>
-          <h3 class="h4">${roadmap.focusTitle}</h3>
+          <h3 class="focus-title">${roadmap.focusTitle}</h3>
           <ul class="focus-list">${roadmap.focus.map((item) => html`<li>${item}</li>`)}</ul>
         </div>
         <div class="competition" data-reveal>
-          <p class="mono">2027</p>
+          <p class="competition-year">2027</p>
           <p>${roadmap.competition}</p>
         </div>
       </div>
 
-      <div class="facility" aria-labelledby="facility-title">
+      <section class="facility" aria-labelledby="facility-title">
         <div class="facility-copy" data-reveal>
-          <p class="label"><span>${f.label}</span></p>
-          <h3 class="h3" id="facility-title">${f.title}</h3>
+          ${eyebrow(f.label)}
+          <h3 class="facility-title" id="facility-title">${f.title}</h3>
           ${f.text.map((t) => html`<p>${t}</p>`)}
         </div>
         <figure class="blueprint" data-reveal>
@@ -380,39 +384,68 @@ export function roadmapSection(): Markup {
           </ol>
           <figcaption class="mono">${f.caption}</figcaption>
         </figure>
-      </div>
+      </section>
     </div>
   </section>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 9 · Partnerships                                                    */
+/* Partnerships (audience switcher)                                    */
 /* ------------------------------------------------------------------ */
 
 export function partnershipSection(): Markup {
+  const p = partnership;
   return html`<section class="section section--sand" id="partner" aria-labelledby="partner-title">
-    <div class="container partner-grid">
-      <div class="partner-copy" data-reveal>
-        <p class="label"><span class="label-index">08</span><span>${partnership.label}</span></p>
-        <h2 class="h2 partner-title" id="partner-title">${partnership.title}</h2>
-        <p class="section-intro">${partnership.intro}</p>
-        <div class="partner-actions">
-          ${button(partnership.primaryCta.label, '#contact', 'btn--dark', html`data-topic="${partnership.primaryCta.topic}"`)}
-          ${button(partnership.secondaryCta.label, '#contact', 'btn--outline-dark', html`data-topic="${partnership.secondaryCta.topic}"`)}
+    <div class="container">
+      <header class="section-head section-head--wide" data-reveal>
+        ${eyebrow(p.label)}
+        <h2 class="display display--xl" id="partner-title">${p.title}</h2>
+        <p class="section-intro">${p.intro}</p>
+      </header>
+      <div class="audiences" data-tabs data-reveal>
+        <div class="audience-tabs" role="tablist" aria-label="Who are you?" hidden data-tablist>
+          ${p.audiences.map(
+            (a, i) => html`<button class="audience-tab" type="button" role="tab" id="tab-${a.id}" aria-controls="panel-${a.id}" aria-selected="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}">${a.label}</button>`,
+          )}
         </div>
-        <p class="fine-print">${partnership.disclaimer}</p>
-      </div>
-      <ul class="partner-list" data-reveal aria-label="Who we want to work with">
-        ${partnership.partners.map(
-          (p, i) => html`<li><span class="mono">${pad2(i + 1)}</span><div><strong>${p.title}</strong><span>${p.text}</span></div></li>`,
+        ${p.audiences.map(
+          (a) => html`<div class="audience-panel" role="tabpanel" id="panel-${a.id}" aria-labelledby="tab-${a.id}" tabindex="0">
+            <h3 class="audience-heading">${a.label}</h3>
+            <div class="audience-cols">
+              <div><p class="mono">${p.seekLabel}</p><p class="audience-text">${a.seek}</p></div>
+              <div><p class="mono">${p.offerLabel}</p><p class="audience-text">${a.offer}</p></div>
+            </div>
+            ${button(p.cta, '#contact', 'btn--dark', html`data-topic="${a.topic}"`)}
+          </div>`,
         )}
-      </ul>
+      </div>
+      <p class="fine-print" data-reveal>${p.disclaimer}</p>
     </div>
   </section>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* 10 · Contact                                                        */
+/* FAQ                                                                 */
+/* ------------------------------------------------------------------ */
+
+export function faqSection(): Markup {
+  return html`<section class="section section--paper" id="faq" aria-labelledby="faq-title">
+    <div class="container faq-grid">
+      ${sectionHead({ label: faq.label, title: faq.title, id: 'faq-title' })}
+      <div class="faq-list" data-reveal>
+        ${faq.items.map(
+          (item) => html`<details class="faq-item">
+            <summary><span>${item.q}</span>${plusIcon()}</summary>
+            <div class="faq-answer"><p>${item.a}</p></div>
+          </details>`,
+        )}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact                                                             */
 /* ------------------------------------------------------------------ */
 
 function field(opts: {
@@ -423,12 +456,14 @@ function field(opts: {
   type?: string;
   autocomplete?: string;
   textarea?: boolean;
+  maxlength?: number;
 }): Markup {
   const describedBy = `${opts.id}-error`;
   const req = opts.required ? html` required aria-required="true"` : '';
+  const max = opts.maxlength ? html` maxlength="${opts.maxlength}"` : '';
   const control = opts.textarea
-    ? html`<textarea id="${opts.id}" name="${opts.name}" rows="5" ${req} aria-describedby="${describedBy}"></textarea>`
-    : html`<input id="${opts.id}" name="${opts.name}" type="${opts.type ?? 'text'}" ${opts.autocomplete ? html`autocomplete="${opts.autocomplete}"` : ''} ${req} aria-describedby="${describedBy}">`;
+    ? html`<textarea id="${opts.id}" name="${opts.name}" rows="5"${req}${max} aria-describedby="${describedBy}"></textarea>`
+    : html`<input id="${opts.id}" name="${opts.name}" type="${opts.type ?? 'text'}" ${opts.autocomplete ? html`autocomplete="${opts.autocomplete}"` : ''}${req}${max} aria-describedby="${describedBy}">`;
   return html`<div class="field${opts.textarea ? ' field--wide' : ''}">
     <label for="${opts.id}">${opts.label}${opts.required ? html`<span class="req" aria-hidden="true"> *</span>` : html`<span class="optional"> (optional)</span>`}</label>
     ${control}
@@ -437,16 +472,22 @@ function field(opts: {
 }
 
 export function contactSection(): Markup {
-  const mode = contactMode(company.formEndpoint, company.email);
+  const mode = contactMode({
+    supabaseUrl: company.supabase.url,
+    supabaseKey: company.supabase.publishableKey,
+    endpoint: company.formEndpoint,
+    email: company.email,
+  });
   const copy = CONTACT_COPY[mode];
   const socials = activeSocials();
-  return html`<section class="section section--paper" id="contact" aria-labelledby="contact-title">
+  return html`<section class="section section--dark grain" id="contact" aria-labelledby="contact-title">
     <div class="container contact-grid">
       <div class="contact-info">
-        ${sectionHead({ index: 9, label: contact.label, title: contact.title, id: 'contact-title', intro: contact.intro })}
+        ${sectionHead({ label: contact.label, title: contact.title, id: 'contact-title', intro: contact.intro, wide: true })}
         <dl class="contact-details" data-reveal>
           <div><dt class="mono">Company</dt><dd>${company.name}</dd></div>
           <div><dt class="mono">Location</dt><dd>${company.location}</dd></div>
+          <div><dt class="mono">Local time</dt><dd><span data-cyprus-time>Eastern European Time</span></dd></div>
           <div><dt class="mono">Email</dt><dd>${company.email
             ? html`<a href="mailto:${company.email}">${company.email}</a>`
             : html`<span class="pending">${contact.emailPending}</span>`}</dd></div>
@@ -458,11 +499,11 @@ export function contactSection(): Markup {
         </dl>
       </div>
 
-      <form class="contact-form" data-contact-form data-reveal data-endpoint="${company.formEndpoint}" data-email="${company.email}" data-mode="${mode}" novalidate>
+      <form class="contact-form" data-contact-form data-reveal novalidate>
         <div class="form-grid">
-          ${field({ id: 'cf-name', name: 'name', label: 'Name', required: true, autocomplete: 'name' })}
-          ${field({ id: 'cf-email', name: 'email', label: 'Email', required: true, type: 'email', autocomplete: 'email' })}
-          ${field({ id: 'cf-org', name: 'organization', label: 'Organization', autocomplete: 'organization' })}
+          ${field({ id: 'cf-name', name: 'name', label: 'Name', required: true, autocomplete: 'name', maxlength: 120 })}
+          ${field({ id: 'cf-email', name: 'email', label: 'Email', required: true, type: 'email', autocomplete: 'email', maxlength: 254 })}
+          ${field({ id: 'cf-org', name: 'organization', label: 'Organization', autocomplete: 'organization', maxlength: 160 })}
           <div class="field">
             <label for="cf-topic">I’m interested in</label>
             <div class="select-wrap">
@@ -471,7 +512,7 @@ export function contactSection(): Markup {
               </select>
             </div>
           </div>
-          ${field({ id: 'cf-message', name: 'message', label: 'Message', required: true, textarea: true })}
+          ${field({ id: 'cf-message', name: 'message', label: 'Message', required: true, textarea: true, maxlength: 5000 })}
           <div class="field field--wide field--check">
             <input id="cf-consent" name="consent" type="checkbox" required aria-required="true" aria-describedby="cf-consent-error">
             <label for="cf-consent">I agree that POSIDONIA may use these details to respond to my enquiry, as described in the <a href="privacy.html">Privacy Policy</a>.<span class="req" aria-hidden="true"> *</span></label>
@@ -483,7 +524,7 @@ export function contactSection(): Markup {
           </div>
         </div>
         <div class="form-foot">
-          <button class="btn btn--dark" type="submit" data-submit ${mode === 'disabled' ? html`disabled` : ''}><span data-submit-label>${copy.button}</span>${arrowIcon()}</button>
+          <button class="btn btn--light" type="submit" data-submit ${mode === 'disabled' ? html`disabled` : ''}><span data-submit-label>${copy.button}</span>${arrowIcon()}</button>
           <p class="form-note" data-form-note>${copy.note}</p>
         </div>
         <div class="form-status" data-form-status role="status" aria-live="polite" tabindex="-1"></div>
@@ -498,19 +539,18 @@ export function contactSection(): Markup {
 
 export function siteFooter(base: string): Markup {
   const socials = activeSocials();
-  return html`<footer class="site-footer">
+  return html`<footer class="site-footer grain">
     <div class="container">
       <div class="footer-top">
         <div class="footer-brand">
-          ${brandLockup(base ? base : '#top', 'POSIDONIA — back to top')}
-          <p>${footer.description}</p>
-          <p class="footer-tagline">From the Mediterranean. For a Sustainable Future.</p>
+          <p class="footer-tagline">From the Mediterranean.<br><em>For a Sustainable Future.</em></p>
+          <p class="footer-desc">${footer.description}</p>
         </div>
         <nav class="footer-nav" aria-label="Footer">
           <p class="mono">Explore</p>
           <ul>
             ${navigation.map((item) => html`<li><a href="${base}#${item.id}">${item.label}</a></li>`)}
-            <li><a href="${base}#partner">Partner With Us</a></li>
+            <li><a href="${base}#partner">Partner with us</a></li>
           </ul>
         </nav>
         <div class="footer-contact">
@@ -519,9 +559,11 @@ export function siteFooter(base: string): Markup {
             <li>${company.name}, ${company.location}</li>
             <li>${company.email ? html`<a href="mailto:${company.email}">${company.email}</a>` : html`<a href="${base}#contact">Contact form</a>`}</li>
             ${socials.map((s) => html`<li><a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a></li>`)}
+            <li><a href="${base}#top">Back to top ↑</a></li>
           </ul>
         </div>
       </div>
+      <a class="footer-wordmark" href="${base ? base : '#top'}" aria-label="POSIDONIA — back to top">${brandWordmark('footer-wordmark-svg')}</a>
       <p class="footer-stage">${footer.stageNote}</p>
       <div class="footer-bottom">
         <p>© ${company.copyrightYear} ${company.name}. All rights reserved.</p>

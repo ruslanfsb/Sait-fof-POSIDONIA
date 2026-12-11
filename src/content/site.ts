@@ -20,34 +20,36 @@
 export const company = {
   name: 'POSIDONIA',
   location: 'Cyprus',
+  /** IANA time zone used for the "local time in Cyprus" clock. */
+  timeZone: 'Asia/Nicosia',
   /** Year shown in the copyright line. */
   copyrightYear: 2026,
 
   /**
    * Public URL of the deployed site, ending with "/".
-   * Example: 'https://www.posidonia.example/' or
-   * 'https://<user>.github.io/<repository>/'.
    * Used for the canonical link, social-sharing image and sitemap.
-   * Leave empty until the final address is known.
    */
   siteUrl: 'https://ruslanfsb.github.io/Sait-fof-POSIDONIA/',
 
-  /**
-   * Public contact email, e.g. 'hello@your-domain.com'.
-   * While empty, the site shows "To be published" and the form stays inactive
-   * (unless a form endpoint is configured below).
-   */
+  /** Public contact email, e.g. 'hello@your-domain.com'. Empty = "To be published". */
   email: '',
 
   /**
-   * Optional form-service endpoint that accepts JSON POST requests,
-   * e.g. a Formspree URL such as 'https://formspree.io/f/xxxxxxx'.
-   * This is a public URL, not a secret.
-   *  - Endpoint set   → the form sends messages directly.
-   *  - Only email set → the form opens the visitor's email app with the
-   *                     message pre-filled (mailto fallback).
-   *  - Neither set    → the form is shown but submission is disabled.
+   * Contact form & anonymous statistics backend (Supabase, EU — Frankfurt).
+   * The publishable key is public by design (it can only add rows, not read
+   * them), but it is still kept out of the source code: the build reads it from
+   * the SUPABASE_PUBLISHABLE_KEY environment variable (GitHub → Settings →
+   * Secrets and variables → Actions → Variables).
+   * Without the key the form falls back to email (if set) or stays inactive.
    */
+  supabase: {
+    url: 'https://ddqhkazkhntmcpiwvvkx.supabase.co',
+    publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
+    /** Record anonymous page views (no cookies, no IP addresses). */
+    analytics: true,
+  },
+
+  /** Optional third-party form endpoint (e.g. Formspree). Used only if Supabase is not configured. */
   formEndpoint: '',
 
   /** Social profiles. Only entries with a URL are shown. */
@@ -74,28 +76,132 @@ export const seo = {
 /* ------------------------------------------------------------------ */
 
 export const navigation = [
+  { id: 'story', label: 'Story' },
   { id: 'about', label: 'About' },
-  { id: 'posidonia', label: 'Posidonia' },
-  { id: 'innovations', label: 'Innovations' },
-  { id: 'process', label: 'Process' },
-  { id: 'sustainability', label: 'Sustainability' },
+  { id: 'innovations', label: 'Materials' },
+  { id: 'sustainability', label: 'Responsibility' },
   { id: 'team', label: 'Team' },
   { id: 'roadmap', label: 'Roadmap' },
+  { id: 'faq', label: 'FAQ' },
 ];
 
 /* ------------------------------------------------------------------ */
-/* Hero                                                                */
+/* Hero + story ("From sea to material")                               */
 /* ------------------------------------------------------------------ */
 
 export const hero = {
-  eyebrow: 'Sustainable materials from Cyprus',
+  eyebrow: 'Sustainable materials · Cyprus',
+  /** Rendered as two lines; the word in `accent` is set in italics. */
   title: ['From the Mediterranean.', 'For a Sustainable Future.'],
+  accent: 'Mediterranean.',
   lead: 'Transforming Mediterranean seagrass into innovative materials for a more sustainable world.',
   primaryCta: { label: 'Explore Our Vision', href: '#about' },
   secondaryCta: { label: 'Partner With Us', href: '#partner' },
   stage: 'Early-stage · Research & prototype development',
-  figure: 'Fig. 01 — Posidonia oceanica, abstracted',
+  coordinates: '35° N · 33° E — Cyprus',
+  scrollHint: 'Scroll to follow a leaf from sea to material',
 };
+
+export type ChapterTheme = 'sea' | 'shore' | 'lab';
+
+export interface Chapter {
+  id: string;
+  numeral: string;
+  kicker: string;
+  title: string;
+  text: string[];
+  theme: ChapterTheme;
+  fact?: { text: string; source: { label: string; url: string } };
+  commitment?: string;
+  showProcess?: boolean;
+  cta?: { label: string; href: string };
+}
+
+export const story = {
+  label: 'From sea to material',
+  chapters: [
+    {
+      id: 'story',
+      numeral: 'I',
+      kicker: 'The plant',
+      title: 'A flowering plant, not a seaweed.',
+      text: [
+        'Posidonia oceanica grows only in the Mediterranean Sea. Like plants on land it has roots, creeping stems called rhizomes and ribbon-like leaves — and it can flower and bear fruit.',
+        'Its meadows shelter marine life, store carbon in the seabed and soften wave energy along the coast.',
+      ],
+      theme: 'sea',
+      fact: {
+        text: 'Posidonia beds are listed as a priority habitat in Annex I of the EU Habitats Directive.',
+        source: {
+          label: 'EU Publications Office',
+          url: 'https://op.europa.eu/publication/manifestation_identifier/PUB_KH0125197ENN',
+        },
+      },
+    },
+    {
+      id: 'chapter-renewal',
+      numeral: 'II',
+      kicker: 'Renewal',
+      title: 'Every year, the meadow lets go.',
+      text: [
+        'The plant sheds its older leaves, especially in autumn. Currents and waves carry them towards the shore.',
+      ],
+      theme: 'sea',
+    },
+    {
+      id: 'chapter-shore',
+      numeral: 'III',
+      kicker: 'Stage 01 · Responsible sourcing',
+      title: 'What the sea brings ashore.',
+      text: [
+        'On the beach, the leaves build up into deposits known as banquettes, together with rounded fiber balls often called “Neptune balls”.',
+        'These deposits help protect shorelines from erosion and return nutrients to coastal ecosystems. They are not simply waste.',
+      ],
+      theme: 'shore',
+      commitment:
+        'We never harvest living meadows. We work only with suitable beach-cast material, collected legally with the necessary permissions — and deposits that matter stay where they are.',
+    },
+    {
+      id: 'chapter-preparation',
+      numeral: 'IV',
+      kicker: 'Stage 02 · Material preparation',
+      title: 'Clean, dry, ready.',
+      text: ['Sand, salt and impurities are removed, and the material is dried in a controlled way.'],
+      theme: 'lab',
+    },
+    {
+      id: 'chapter-fiber',
+      numeral: 'V',
+      kicker: 'Stage 03 · Fiber processing',
+      title: 'From leaf to fiber.',
+      text: ['The leaves are separated, opened and graded into fibers suited to each application.'],
+      theme: 'lab',
+    },
+    {
+      id: 'chapter-material',
+      numeral: 'VI',
+      kicker: 'Stage 04 · Product development',
+      title: 'From fiber to material.',
+      text: [
+        'Fibers become loose-fill insulation, insulation boards and an eco-plastic — all three in development.',
+      ],
+      theme: 'lab',
+      showProcess: true,
+      cta: { label: 'Meet the materials', href: '#innovations' },
+    },
+  ] satisfies Chapter[],
+  processNote: 'A proposed process we are researching and refining — not an operating production line.',
+};
+
+/** The six stages of the proposed process (shown in the last chapter). */
+export const processStages = [
+  { title: 'Responsible sourcing', shown: true },
+  { title: 'Material preparation', shown: true },
+  { title: 'Fiber processing', shown: true },
+  { title: 'Product development', shown: true },
+  { title: 'Testing & validation', shown: false },
+  { title: 'Future manufacturing', shown: false },
+];
 
 /* ------------------------------------------------------------------ */
 /* About                                                               */
@@ -103,11 +209,9 @@ export const hero = {
 
 export const about = {
   label: 'About POSIDONIA',
-  title: 'A materials company, grown from a Mediterranean plant.',
-  paragraphs: [
-    'POSIDONIA is a startup from Cyprus exploring how suitable, legally collected beach-cast seagrass can become a renewable feedstock for sustainable manufacturing.',
-    'Our first products in development are two types of natural insulation for buildings and an eco-plastic made with Posidonia fibers. They are a starting point, not a boundary: we are building the research base for a wider family of materials and applications still to be discovered.',
-  ],
+  /** Large statement; words wrapped in *asterisks* are set in italics. */
+  statement:
+    'POSIDONIA is a startup from Cyprus giving a *second life* to what the Mediterranean washes ashore — developing natural insulation and an eco-plastic from suitable, legally collected beach-cast seagrass, and building the research base for a *new family of materials*.',
   philosophy:
     'Nature provides valuable resources. Technology and responsible innovation can help transform them into practical solutions for the future.',
   pillars: [
@@ -133,49 +237,6 @@ export const about = {
 };
 
 /* ------------------------------------------------------------------ */
-/* The material                                                        */
-/* ------------------------------------------------------------------ */
-
-export const material = {
-  label: 'The Material',
-  title: 'The power of Posidonia',
-  intro:
-    'Posidonia oceanica is not a seaweed. It is a flowering marine plant, found only in the Mediterranean Sea, that forms vast underwater meadows — and every year it renews its leaves.',
-  species: 'Posidonia oceanica (L.) Delile',
-  facts: [
-    {
-      title: 'A flowering plant, not an alga',
-      text: 'Like plants on land, Posidonia has roots, creeping stems called rhizomes and ribbon-like leaves, and it can flower and bear fruit. It is one of the defining species of the Mediterranean.',
-    },
-    {
-      title: 'Meadows that matter',
-      text: 'Posidonia meadows shelter marine life, store carbon in the seabed and soften wave energy along the coast. Posidonia beds are listed as a priority habitat in Annex I of the EU Habitats Directive.',
-      source: {
-        label: 'Source: EU Publications Office',
-        url: 'https://op.europa.eu/publication/manifestation_identifier/PUB_KH0125197ENN',
-      },
-    },
-    {
-      title: 'A natural seasonal cycle',
-      text: 'The plant sheds older leaves, especially in autumn. Waves carry them ashore, where they can build up into deposits known as banquettes, together with rounded fiber balls often called “Neptune balls”.',
-    },
-    {
-      title: 'Deposits with a role of their own',
-      text: 'Beach-cast deposits help protect shorelines from erosion and return nutrients to coastal ecosystems. They are not simply waste — which is why any use must be carefully assessed and managed.',
-    },
-  ],
-  diagramSteps: [
-    { title: 'Living meadow', text: 'Protected habitat. Never harvested.' },
-    { title: 'Seasonal leaf shedding', text: 'Older leaves detach and drift.' },
-    { title: 'Beach-cast deposits', text: 'Ecologically valuable — much stays in place.' },
-    { title: 'Responsible research', text: 'Only suitable material, collected legally.' },
-  ],
-  diagramCaption: 'Illustrative diagram — not to scale.',
-  commitment:
-    'We do not harvest living meadows. Our research focuses only on suitable beach-cast material, collected in line with local environmental rules, the necessary permissions and responsible coastal-management practice.',
-};
-
-/* ------------------------------------------------------------------ */
 /* Innovations                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -186,33 +247,42 @@ export interface Product {
   /** Short status line shown on the card — keep it honest. */
   statusLabel: string;
   summary: string;
+  base: string;
+  applications: string;
   focusLabel: string;
   focus: string[];
   note?: string;
   art: ProductArt;
+  /** Caption for the magnified "micro-structure" illustration. */
+  micro: string;
 }
 
 export const innovations = {
-  label: 'Our Innovations',
-  title: 'One material. A growing family of products.',
+  label: 'Materials',
+  title: 'One plant. *Three materials* in development.',
   intro:
-    'Our first three products are two natural insulation materials for buildings and an eco-plastic. All three are in development — and they are the beginning of a wider materials platform.',
+    'Our first products are two natural insulation materials for buildings and an eco-plastic. They are the beginning of a wider materials platform — and every claim about them will wait for testing.',
   products: [
     {
       name: 'Loose-Fill Insulation',
       statusLabel: 'In development · First prototypes',
       summary:
         'Processed Posidonia fibers as loose-fill insulation for wall cavities, roof structures, attic spaces and other suitable construction applications.',
+      base: 'Processed beach-cast Posidonia fibers',
+      applications: 'Wall cavities · Roof structures · Attic spaces',
       focusLabel: 'Under investigation',
       focus: ['Thermal performance', 'Acoustic properties', 'Durability', 'Environmental impact'],
       note: 'Performance will be stated only after testing.',
       art: 'loosefill',
+      micro: 'Open, tangled fibers',
     },
     {
       name: 'Insulation Boards',
       statusLabel: 'In development',
       summary:
         'Rigid and semi-rigid panels that combine processed fibers with natural or low-impact binding systems, for selected building insulation applications.',
+      base: 'Processed fibers + natural or low-impact binders',
+      applications: 'Selected building insulation applications',
       focusLabel: 'Research areas',
       focus: [
         'Binding systems',
@@ -222,12 +292,15 @@ export const innovations = {
         'Industrial scalability',
       ],
       art: 'boards',
+      micro: 'Pressed fibers held by a binder',
     },
     {
       name: 'Eco-Plastic',
       statusLabel: 'In development · Early research',
       summary:
         'A bio-based plastic material that combines processed Posidonia fibers with suitable binders or biopolymers — for products where conventional plastic could be partly replaced.',
+      base: 'Processed fibers + suitable binders or biopolymers',
+      applications: 'Products where conventional plastic could be partly replaced',
       focusLabel: 'Research areas',
       focus: [
         'Fiber–biopolymer formulations',
@@ -238,6 +311,7 @@ export const innovations = {
       ],
       note: 'Biodegradability, compostability or food-contact suitability will be claimed only after testing.',
       art: 'ecoplastic',
+      micro: 'Fibers embedded in a polymer matrix',
     },
   ] satisfies Product[],
   future: {
@@ -253,53 +327,7 @@ export const innovations = {
     note: 'Ideas for later research stages — not products in development.',
   },
   disclaimer:
-    'Illustrations are conceptual. No POSIDONIA product is commercially available or certified at this stage.',
-};
-
-/* ------------------------------------------------------------------ */
-/* Process                                                             */
-/* ------------------------------------------------------------------ */
-
-export type ProcessIcon = 'sourcing' | 'preparation' | 'fiber' | 'product' | 'testing' | 'manufacturing';
-
-export const processSection = {
-  label: 'Our Process',
-  title: 'From shoreline to material.',
-  badge: 'Proposed process · in development',
-  intro:
-    'This is the development pathway we are researching and refining. It describes how we intend to work — not an operating production line.',
-  steps: [
-    {
-      title: 'Responsible Sourcing',
-      text: 'Identify suitable beach-cast material and collect it only where permitted, leaving ecologically important deposits in place.',
-      icon: 'sourcing',
-    },
-    {
-      title: 'Material Preparation',
-      text: 'Remove sand, salt and impurities, then dry the material in a controlled way.',
-      icon: 'preparation',
-    },
-    {
-      title: 'Fiber Processing',
-      text: 'Separate, open and grade the fibers to suit each target application.',
-      icon: 'fiber',
-    },
-    {
-      title: 'Product Development',
-      text: 'Formulate, form and prototype products — loose-fill and board insulation, and eco-plastic.',
-      icon: 'product',
-    },
-    {
-      title: 'Testing & Validation',
-      text: 'Assess thermal, acoustic, mechanical, moisture and fire behavior with appropriate methods and partners.',
-      icon: 'testing',
-    },
-    {
-      title: 'Future Manufacturing',
-      text: 'Scale validated processes into a manufacturing facility in Cyprus.',
-      icon: 'manufacturing',
-    },
-  ] satisfies { title: string; text: string; icon: ProcessIcon }[],
+    'Illustrations are conceptual — not photographs or micrographs. No POSIDONIA product is commercially available or certified at this stage.',
 };
 
 /* ------------------------------------------------------------------ */
@@ -307,10 +335,17 @@ export const processSection = {
 /* ------------------------------------------------------------------ */
 
 export const sustainability = {
-  label: 'Sustainability',
-  title: 'Responsibility is part of the material.',
+  label: 'Responsibility',
+  title: 'Responsibility is part of the *material*.',
   intro:
     'A material that comes from the sea carries a responsibility to the sea. These principles guide every decision we make — from where material is collected to what we say about our products.',
+  commitmentsTitle: 'What we commit to',
+  commitments: [
+    'No harvesting of living Posidonia meadows.',
+    'Collection only with the required permissions and in line with local rules.',
+    'Deposits that serve an ecological role stay where they are.',
+    'No environmental or performance claims without supporting evidence.',
+  ],
   principles: [
     {
       title: 'Marine ecosystem protection',
@@ -337,13 +372,6 @@ export const sustainability = {
       text: 'We aim to work with scientists, authorities and coastal communities to build a sourcing model that can last.',
     },
   ],
-  commitmentsTitle: 'What we commit to',
-  commitments: [
-    'No harvesting of living Posidonia meadows.',
-    'Collection only with the required permissions and in line with local rules.',
-    'Deposits that serve an ecological role stay where they are.',
-    'No environmental or performance claims without supporting evidence.',
-  ],
 };
 
 /* ------------------------------------------------------------------ */
@@ -353,7 +381,7 @@ export const sustainability = {
 export interface Founder {
   /** Leave empty until the founder's name should be published. */
   name: string;
-  /** Path to a square photo in /public, e.g. 'team/ceo.jpg'. Leave empty for the monogram. */
+  /** Path to a square photo in /public, e.g. 'team/ceo.jpg'. Leave empty for the generated portrait. */
   photo: string;
   monogram: string;
   role: string;
@@ -362,8 +390,8 @@ export interface Founder {
 }
 
 export const team = {
-  label: 'Our Team',
-  title: 'Four founders. One shared ambition.',
+  label: 'Team',
+  title: 'Four founders. *One shared ambition.*',
   intro:
     'POSIDONIA was founded in Cyprus by four young entrepreneurs. We bring fresh thinking, speed and long-term commitment to a field that needs new ideas — and we organize our work like the company we intend to become, with clear ownership of every area.',
   founders: [
@@ -432,9 +460,10 @@ export const team = {
 /* ------------------------------------------------------------------ */
 
 export const roadmap = {
-  label: 'Our Roadmap',
-  title: 'A staged path from prototype to production.',
-  intro: 'Each stage builds on evidence from the one before. We move forward when results justify it — not to a fixed calendar.',
+  label: 'Roadmap',
+  title: 'A staged path from *prototype* to production.',
+  intro:
+    'Each stage builds on evidence from the one before. We move forward when results justify it — not to a fixed calendar.',
   stages: [
     {
       title: 'Research & Prototyping',
@@ -500,24 +529,101 @@ export const roadmap = {
 /* Partnerships & investment                                           */
 /* ------------------------------------------------------------------ */
 
+export interface Audience {
+  id: string;
+  label: string;
+  /** Value preselected in the contact form. Must match a contact topic. */
+  topic: string;
+  seek: string;
+  offer: string;
+}
+
 export const partnership = {
   label: 'Partnerships & Investment',
   title: 'Let’s Build the Future of Sustainable Materials.',
   intro:
-    'We are looking for people and organizations who want to help a new material move from the workbench to real buildings and products. Early conversations shape what we build next.',
-  partners: [
-    { title: 'Research institutions', text: 'Testing, characterization and joint research.' },
-    { title: 'Material scientists', text: 'Formulation, binders and processing expertise.' },
-    { title: 'Construction companies', text: 'Real-world requirements and future pilot applications.' },
-    { title: 'Manufacturing partners', text: 'Processing, forming, molding and production know-how.' },
-    { title: 'Sustainability organizations', text: 'Responsible sourcing and coastal stewardship.' },
-    { title: 'Potential investors', text: 'Support for the next stages of development.' },
-    { title: 'Industrial technology suppliers', text: 'Equipment for cleaning, drying and fiber processing.' },
-  ],
-  primaryCta: { label: 'Start a conversation', topic: 'partnership' },
-  secondaryCta: { label: 'Investor enquiries', topic: 'investment' },
+    'We are looking for people and organizations who want to help a new material move from the workbench to real buildings and products. Choose who you are — early conversations shape what we build next.',
+  audiences: [
+    {
+      id: 'investors',
+      label: 'Investors',
+      topic: 'investment',
+      seek: 'Early conversations with investors interested in sustainable materials and the circular economy, as we prepare the next stages of development.',
+      offer: 'A clear view of our development plan, research approach and roadmap — and regular, honest updates on what testing shows.',
+    },
+    {
+      id: 'research',
+      label: 'Research & science',
+      topic: 'research',
+      seek: 'Research institutions and material scientists for characterization and joint research: thermal, acoustic, mechanical, moisture and fire behavior, formulations and binders.',
+      offer: 'An underexplored natural fiber to study, and a motivated team ready to prepare samples and work through experiments together.',
+    },
+    {
+      id: 'industry',
+      label: 'Manufacturers & suppliers',
+      topic: 'manufacturing',
+      seek: 'Processing, forming and molding know-how, and equipment for cleaning, drying and fiber processing.',
+      offer: 'A long-term partner planning a manufacturing facility in Cyprus, with production designed in from the start.',
+    },
+    {
+      id: 'construction',
+      label: 'Construction',
+      topic: 'construction',
+      seek: 'Real-world requirements for insulation products, and future pilot applications.',
+      offer: 'Early input into product design — so our materials fit how buildings are actually built.',
+    },
+    {
+      id: 'sustainability',
+      label: 'Sustainability organizations',
+      topic: 'sustainability',
+      seek: 'Guidance on responsible sourcing and coastal stewardship.',
+      offer: 'A firm commitment to protect living meadows — and to make no environmental claims without evidence.',
+    },
+  ] satisfies Audience[],
+  seekLabel: 'What we are looking for',
+  offerLabel: 'What you can expect from us',
+  cta: 'Start a conversation',
   disclaimer:
     'POSIDONIA is an early-stage company. Nothing on this website is an offer of securities or a promise of financial returns.',
+};
+
+/* ------------------------------------------------------------------ */
+/* FAQ                                                                 */
+/* ------------------------------------------------------------------ */
+
+export const faq = {
+  label: 'FAQ',
+  title: 'Questions, answered *honestly*.',
+  items: [
+    {
+      q: 'Is Posidonia a seaweed?',
+      a: 'No. Posidonia oceanica is a flowering marine plant with roots, rhizomes and leaves, found only in the Mediterranean Sea. It forms underwater meadows rather than growing like algae.',
+    },
+    {
+      q: 'Do you harvest living seagrass meadows?',
+      a: 'Never. We work only with suitable beach-cast material — leaves that the plant has already shed — collected legally and with the necessary permissions.',
+    },
+    {
+      q: 'Isn’t it better to leave beach-cast Posidonia on the beach?',
+      a: 'Often, yes. Beach-cast deposits help protect shorelines from erosion and return nutrients to coastal ecosystems. That is why we do not aim to remove them all: deposits that serve an ecological role stay where they are, and any collection must follow local rules and responsible coastal management.',
+    },
+    {
+      q: 'Can I buy your products?',
+      a: 'Not yet. Loose-fill insulation, insulation boards and eco-plastic are all in development. None of them is commercially available or certified at this stage.',
+    },
+    {
+      q: 'How well do your materials insulate?',
+      a: 'We do not publish performance figures yet. Thermal, acoustic, moisture and fire behavior must be validated through appropriate testing first — we will share results only when they are supported by data.',
+    },
+    {
+      q: 'Is the eco-plastic biodegradable?',
+      a: 'This has not been tested. We will make claims about biodegradability, compostability or food-contact suitability only after proper testing.',
+    },
+    {
+      q: 'How can we work with you?',
+      a: 'Tell us who you are and what you have in mind through the contact form — research institutions, manufacturers, construction companies, sustainability organizations and investors are all welcome.',
+    },
+  ],
 };
 
 /* ------------------------------------------------------------------ */
@@ -526,14 +632,18 @@ export const partnership = {
 
 export const contact = {
   label: 'Contact',
-  title: 'Get in touch.',
+  title: 'Start a *conversation*.',
   intro:
     'Whether you represent a research institution, a company or an investor — or you are simply curious about Posidonia — we would be glad to hear from you.',
   emailPending: 'To be published',
+  /** Values must match the allowed topics in the database (contact_messages.topic). */
   topics: [
     { value: 'partnership', label: 'Partnership' },
     { value: 'investment', label: 'Investment' },
     { value: 'research', label: 'Research collaboration' },
+    { value: 'manufacturing', label: 'Manufacturing & equipment' },
+    { value: 'construction', label: 'Construction' },
+    { value: 'sustainability', label: 'Sustainability' },
     { value: 'media', label: 'Media' },
     { value: 'other', label: 'Other' },
   ],

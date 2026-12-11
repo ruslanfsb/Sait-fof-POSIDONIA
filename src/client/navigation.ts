@@ -1,9 +1,10 @@
-/** Header state, active-section highlighting and the accessible mobile menu. */
+/** Header state, reading progress, active-section highlighting and the accessible mobile menu. */
 
 export function initHeader(): void {
   const header = document.querySelector<HTMLElement>('[data-header]');
   if (!header) return;
-  const hero = document.querySelector<HTMLElement>('.hero');
+  const hero = document.querySelector<HTMLElement>('.voyage-hero');
+  const progress = header.querySelector<HTMLElement>('[data-scroll-progress]');
   let lastY = window.scrollY;
   let ticking = false;
 
@@ -14,9 +15,13 @@ export function initHeader(): void {
     // Hide while reading downwards, reveal as soon as the visitor scrolls up.
     const goingDown = y > lastY + 4;
     const goingUp = y < lastY - 4;
-    if (y > threshold + 200 && goingDown) header.classList.add('is-hidden');
+    if (y > threshold + 240 && goingDown) header.classList.add('is-hidden');
     else if (goingUp || y <= threshold) header.classList.remove('is-hidden');
     lastY = y;
+    if (progress) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max).toFixed(4) : 0})`;
+    }
     ticking = false;
   };
 
@@ -41,19 +46,43 @@ export function initActiveSection(): void {
   });
   if (!links.size) return;
 
+  // "Story" covers every chapter of the pinned story; other links map to their section.
+  const targets = new Map<Element, string>();
+  links.forEach((_, id) => {
+    if (id === 'story') {
+      document.querySelectorAll('.chapter').forEach((el) => targets.set(el, id));
+    } else {
+      const el = document.getElementById(id);
+      if (el) targets.set(el, id);
+    }
+  });
+
+  const setActive = (id: string | null): void => {
+    links.forEach((link, key) => {
+      if (key === id) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
+
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        links.forEach((link, id) => {
-          if (id === entry.target.id) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
+        if (entry.isIntersecting) setActive(targets.get(entry.target) ?? null);
       }
     },
     { rootMargin: '-45% 0px -50% 0px' },
   );
-  document.querySelectorAll<HTMLElement>('main section[id]').forEach((s) => observer.observe(s));
+  targets.forEach((_, el) => observer.observe(el));
+
+  const hero = document.querySelector('.voyage-hero');
+  if (hero) {
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setActive(null);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    ).observe(hero);
+  }
 }
 
 export function initMobileMenu(): void {
@@ -67,16 +96,14 @@ export function initMobileMenu(): void {
   );
   let hideTimer = 0;
 
-  const focusables = (): HTMLElement[] => [
-    toggle,
-    ...menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
-  ];
+  const focusables = (): HTMLElement[] => [toggle, ...menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
 
   const open = (): void => {
     window.clearTimeout(hideTimer);
     menu.hidden = false;
     requestAnimationFrame(() => menu.classList.add('is-open'));
     header.classList.add('menu-open');
+    header.classList.remove('is-hidden');
     toggle.setAttribute('aria-expanded', 'true');
     if (label) label.textContent = 'Close menu';
     document.documentElement.classList.add('menu-locked');
@@ -97,7 +124,6 @@ export function initMobileMenu(): void {
   };
 
   toggle.addEventListener('click', () => (menu.hidden ? open() : close()));
-
   menu.addEventListener('click', (event) => {
     if ((event.target as Element).closest('[data-menu-link]')) close(false);
   });
@@ -123,8 +149,7 @@ export function initMobileMenu(): void {
     }
   });
 
-  // Close if the viewport grows to the desktop layout.
-  window.matchMedia('(min-width: 1140px)').addEventListener('change', (e) => {
+  window.matchMedia('(min-width: 1180px)').addEventListener('change', (e) => {
     if (e.matches) close(false);
   });
 }
