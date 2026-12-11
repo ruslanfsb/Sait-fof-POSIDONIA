@@ -1471,3 +1471,193 @@
 .legal .btn {
   margin-top: 1.5rem;
 }
+
+/* ==================================================================
+   Photo band: a framed window onto the meadow that opens to full bleed
+   ================================================================== */
+
+.band {
+  --p: 1;
+  position: relative;
+  background: var(--paper);
+}
+
+/* The section is tall from the first paint, so loading the motion layer never shifts the page.
+   Until (or without) it, the photograph simply stays open. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .band {
+    height: 230vh;
+    height: 230svh;
+  }
+
+  .js .band-pin {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.band-pin {
+  position: relative;
+  display: grid;
+  height: 100vh;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+}
+
+.band-frame {
+  /* The frame opens during the first two thirds of the scroll; the copy then holds. */
+  --e: min(1, var(--p) / 0.66);
+  --inv: calc(1 - var(--e));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(calc(var(--inv) * 16%) calc(var(--inv) * 26%) calc(var(--inv) * 16%) calc(var(--inv) * 26%) round calc(var(--inv) * 32px));
+  background: var(--abyss);
+}
+
+.band-pic {
+  position: absolute;
+  inset: 0;
+}
+
+.band-pic,
+.band-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.band-pic img {
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 40%;
+  scale: calc(1.28 - var(--e) * 0.28);
+  filter: saturate(0.82) brightness(0.86) contrast(1.06);
+}
+
+.band-pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgb(5 24 21 / 0.9) 0%, rgb(5 24 21 / 0.45) 40%, rgb(5 24 21 / 0) 68%),
+    linear-gradient(90deg, rgb(5 24 21 / 0.62) 0%, rgb(5 24 21 / 0.2) 45%, rgb(5 24 21 / 0) 70%);
+  opacity: calc(0.25 + var(--e) * 0.75);
+}
+
+.band-credit {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 1.1rem;
+  z-index: 1;
+  max-width: 40ch;
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-align: right;
+  color: rgb(247 247 242 / 0.62);
+  opacity: clamp(0, (var(--p) - 0.66) * 4, 1);
+}
+
+.band-copy {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  width: 100%;
+  padding-bottom: clamp(4.5rem, 12vh, 8rem);
+  color: var(--paper);
+  opacity: clamp(0, (var(--p) - 0.6) * 4.5, 1);
+  translate: 0 calc(clamp(0, 1 - (var(--p) - 0.6) * 4.5, 1) * 3rem);
+}
+
+.band-label {
+  margin-bottom: 1.25rem;
+  color: var(--sea-200);
+}
+
+.band-title {
+  max-width: 14ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-display-xl);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+}
+
+.band-title em {
+  color: var(--sea-300);
+}
+
+.band-text {
+  max-width: 34rem;
+  margin-top: 1.5rem;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: rgb(247 247 242 / 0.86);
+}
+
+@media (max-width: 759px) {
+  .band-frame {
+    clip-path: inset(calc(var(--inv) * 22%) calc(var(--inv) * 8%) calc(var(--inv) * 22%) calc(var(--inv) * 8%) round calc(var(--inv) * 22px));
+  }
+
+  .band-credit {
+    left: var(--gutter);
+    max-width: none;
+    text-align: left;
+  }
+}
+
+/* ==================================================================
+   Marquee
+   ================================================================== */
+
+.marquee {
+  overflow: hidden;
+  padding-block: clamp(1.75rem, 4vw, 3rem);
+  background: var(--green-900);
+  color: var(--paper);
+}
+
+.marquee-skew {
+  will-change: transform;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+
+.marquee-run {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.marquee-word {
+  padding-inline: clamp(1rem, 2.5vw, 2.25rem);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 1.6rem + 6vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.marquee-word:nth-child(4n + 3) {
+  font-style: italic;
+  color: var(--sea-300);
+}
+
+.marquee-star {
+  font-size: clamp(1.25rem, 0.9rem + 1.4vw, 2.25rem);
+  color: var(--leaf);
+}
+
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}

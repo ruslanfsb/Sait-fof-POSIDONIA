@@ -10,7 +10,11 @@ const ART_MODULE = '/src/render/art.ts';
 const ART_URL = /^\/art\/(loosefill|boards|ecoplastic)(-micro)?\.svg$/;
 
 /** Fonts needed for the first screen; preloaded to avoid a late swap of the headline. */
-const PRELOAD_FONTS = [/instrument-serif-latin-400-normal-[^/]+\.woff2$/, /manrope-latin-wght-normal-[^/]+\.woff2$/];
+const PRELOAD_FONTS = [
+  /instrument-serif-latin-400-normal-[^/]+\.woff2$/,
+  /instrument-serif-latin-400-italic-[^/]+\.woff2$/,
+  /manrope-latin-wght-normal-[^/]+\.woff2$/,
+];
 
 /**
  * Pre-renders the pages from `src/content/site.ts` into the HTML templates

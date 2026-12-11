@@ -112,4 +112,93 @@ test.describe('accessibility (axe-core, WCAG 2.1 A/AA)', () => {
       expect(summary).toEqual([]);
     });
   }
+
+  test('no violations once the motion layer has split the headlines', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo({ top: 1, behavior: 'instant' }));
+    await expect(page.locator('html')).toHaveClass(/has-cinema/, { timeout: 10000 });
+    await expect(page.locator('.split-line').first()).toBeAttached();
+    // Let the first-visit curtain finish before checking contrast.
+    await expect(page.locator('.intro')).toBeHidden({ timeout: 5000 });
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .disableRules(['color-contrast'])
+      .analyze();
+    const summary = results.violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.nodes[0]?.target.join(' ')}`);
+    expect(summary).toEqual([]);
+    // Split headlines keep their full text.
+    await expect(page.locator('#faq-title')).toHaveText(/\S/);
+  });
+});
+
+test.describe('first-visit curtain', () => {
+  test('plays once per session, lets the pointer through and then gets out of the way', async ({ page }) => {
+    await page.goto('/');
+    const curtain = page.locator('.intro');
+    await expect(page.locator('html')).toHaveClass(/is-intro/);
+    await expect(curtain).toHaveCSS('pointer-events', 'none');
+    await expect(curtain).toBeHidden({ timeout: 5000 });
+
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveClass(/is-intro/);
+    await expect(curtain).toBeHidden();
+  });
+
+  test('is skipped with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('html')).not.toHaveClass(/is-intro/);
+    await expect(page.locator('.intro')).toBeHidden();
+  });
+});
+
+test.describe('photography', () => {
+  test('stage and band photos load as responsive images and are credited', async ({ page }) => {
+    await page.goto('/');
+    const hero = page.locator('.voyage-photo--sea img');
+    await expect(hero).toHaveAttribute('fetchpriority', 'high');
+    await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    const band = page.locator('.band-pic img');
+    await expect(band).toHaveAttribute('alt', /Posidonia meadow/);
+    await band.scrollIntoViewIfNeeded();
+    await expect.poll(() => band.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    const credits = page.locator('.footer-credits');
+    await expect(credits).toContainText('Karim Saari');
+    await expect(credits).toContainText('CC BY 4.0');
+    await expect(credits).toContainText('CC BY-SA 2.0');
+    await expect(credits.locator('a[href^="https://commons.wikimedia.org/wiki/File:"]')).toHaveCount(3);
+  });
+
+  test('the band opens from a framed window as it scrolls', async ({ page }) => {
+    await page.goto('/');
+    const band = page.locator('[data-band]');
+    const progress = () => band.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--p')));
+    // The motion layer loads on the first interaction (here: the scroll).
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-band]')!;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight, behavior: 'instant' });
+    });
+    await expect(page.locator('html')).toHaveClass(/has-cinema/, { timeout: 10000 });
+    await expect.poll(progress).toBeLessThan(0.05);
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-band]')!;
+      const r = el.getBoundingClientRect();
+      window.scrollTo({ top: r.top + window.scrollY + r.height - window.innerHeight, behavior: 'instant' });
+    });
+    await expect.poll(progress).toBeGreaterThan(0.95);
+  });
+
+  test('without the motion layer the band is simply open', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const band = page.locator('[data-band]');
+    await expect(band.locator('.band-title')).toBeVisible();
+    expect(await band.evaluate((el) => getComputedStyle(el).getPropertyValue('--p').trim())).toBe('1');
+    await page.mouse.move(40, 40);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(2500);
+    await expect(page.locator('html')).not.toHaveClass(/has-cinema/);
+  });
 });

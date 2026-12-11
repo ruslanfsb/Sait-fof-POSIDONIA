@@ -1,7 +1,8 @@
 /**
- * Underwater light for the first scenes: depth gradient, moving caustics and
+ * Underwater light for the first scenes: surface glow, moving caustics and
  * slanted light shafts, rendered by one small fragment shader at reduced
- * resolution. Returns null when WebGL is unavailable (a CSS gradient stays).
+ * resolution and screen-blended over the photograph. Returns null when WebGL
+ * is unavailable (the photograph stays on its own).
  */
 
 const VERTEX = `
@@ -43,27 +44,22 @@ void main() {
   float aspect = u_res.x / u_res.y;
   vec2 p = vec2(uv.x * aspect, uv.y);
 
-  vec3 deep = vec3(0.035, 0.137, 0.122);
-  vec3 mid = vec3(0.071, 0.247, 0.216);
-  vec3 high = vec3(0.137, 0.380, 0.341);
-  vec3 col = mix(deep, mid, smoothstep(0.0, 0.55, uv.y));
-  col = mix(col, high, smoothstep(0.5, 1.05, uv.y) * 0.85);
+  // Light only: the canvas is screen-blended over the meadow photograph.
+  vec3 col = vec3(0.0);
 
   // Glow from the surface, drifting slightly towards the pointer.
   vec2 sunPos = vec2(0.72 + (u_pointer.x - 0.5) * 0.1, 1.1);
   float sun = exp(-pow(length((uv - sunPos) * vec2(aspect * 0.55, 1.0)), 2.0) * 2.4);
-  col += vec3(0.30, 0.42, 0.37) * sun * 0.4;
+  col += vec3(0.30, 0.46, 0.40) * sun * 0.42;
 
-  float depthFade = smoothstep(0.05, 0.95, uv.y);
+  float depthFade = smoothstep(0.0, 0.95, uv.y);
   float c = caustic(p * vec2(4.4, 5.6), u_time) + 0.6 * caustic(p * vec2(7.0, 8.6) + 3.7, u_time * 1.3);
-  col += vec3(0.62, 0.80, 0.71) * c * 0.085 * depthFade;
+  col += vec3(0.62, 0.84, 0.74) * c * 0.16 * depthFade;
 
   float x = p.x * 1.3 + (1.0 - uv.y) * 0.45;
   float shafts = pow(0.5 + 0.5 * sin(x * 6.0 + sin(x * 2.3 + u_time * 0.12) * 1.4 + u_time * 0.05), 6.0);
-  col += vec3(0.55, 0.72, 0.64) * shafts * 0.055 * smoothstep(0.2, 1.0, uv.y);
+  col += vec3(0.55, 0.76, 0.66) * shafts * 0.09 * smoothstep(0.15, 1.0, uv.y);
 
-  float vig = smoothstep(1.25, 0.35, length((uv - 0.5) * vec2(aspect * 0.8, 1.0)));
-  col *= mix(0.8, 1.0, vig);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

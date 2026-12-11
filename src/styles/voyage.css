@@ -12,6 +12,9 @@
   --shore: 0;
   --lab: 0;
   --tags: 0;
+  --depth: 0;
+  --px: 0;
+  --py: 0;
   position: sticky;
   top: 0;
   z-index: 0;
@@ -55,12 +58,137 @@
   opacity: var(--lab);
 }
 
+/* Photographs ------------------------------------------------------- */
+
+.voyage-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.voyage-photo--sea {
+  opacity: var(--sea);
+  background: var(--abyss);
+}
+
+.voyage-photo--shore {
+  opacity: var(--shore);
+}
+
+.voyage-photo-pic {
+  position: absolute;
+  inset: -3%;
+  display: block;
+}
+
+.voyage-photo-pic img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.voyage-photo--sea .voyage-photo-pic {
+  scale: calc(1.04 + var(--depth) * 0.1);
+  animation: photo-drift 26s ease-in-out infinite alternate;
+}
+
+.voyage-photo--sea img {
+  object-position: 50% 70%;
+  filter: saturate(0.92) brightness(0.62) contrast(1.12);
+  transform: translate3d(calc(var(--px) * -18px), calc(var(--py) * -12px), 0);
+  transition: transform 1.2s var(--ease);
+}
+
+/* Deep-water grade on top of the meadow */
+.voyage-photo--sea::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(6 30 27 / 0.55) 0%, rgb(6 30 27 / 0.08) 36%, rgb(6 30 27 / 0.2) 64%, rgb(5 24 21 / 0.82) 100%),
+    radial-gradient(70% 55% at 80% 0%, rgb(140 200 180 / 0.18), transparent 70%);
+}
+
+.voyage-photo--shore img {
+  object-position: 70% 60%;
+  filter: saturate(0.9) contrast(1.02);
+}
+
+/* Soften the bright sky so the chapter card and navigation stay calm */
+.voyage-photo--shore::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(240 235 224 / 0.62) 0%, rgb(240 235 224 / 0.2) 42%, rgb(240 235 224 / 0) 60%),
+    linear-gradient(0deg, rgb(240 235 224 / 0.2), rgb(240 235 224 / 0) 30%);
+}
+
+@keyframes photo-drift {
+  from {
+    translate: -1.2% 0.6%;
+  }
+  to {
+    translate: 1.2% -0.8%;
+  }
+}
+
 .voyage-gl {
   opacity: 0;
+  mix-blend-mode: screen;
 }
 
 .voyage-stage.has-gl .voyage-gl {
   opacity: var(--sea);
+}
+
+/* Photo credits for the stage (the full, linked credits are in the footer) */
+.voyage-credit {
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(1.1rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-align: right;
+  pointer-events: none;
+}
+
+.voyage-credit--sea {
+  color: rgb(247 247 242 / 0.5);
+  opacity: calc(var(--sea) - var(--shore) * 2);
+}
+
+.voyage-credit--shore {
+  right: auto;
+  left: var(--gutter);
+  color: rgb(32 39 36 / 0.7);
+  text-align: left;
+  opacity: calc(var(--shore) * 2 - 1);
+}
+
+/* The hero shows its own meta row at the bottom */
+.voyage-stage[data-chapter='0'] .voyage-credit {
+  bottom: auto;
+  top: calc(var(--header-h) + 1.25rem);
+}
+
+@media (max-width: 759px) {
+  .voyage-credit {
+    top: calc(var(--header-h) + 0.5rem);
+    bottom: auto;
+    left: var(--gutter);
+    max-width: none;
+    text-align: left;
+  }
+
+  .voyage-photo--shore img {
+    object-position: 72% 50%;
+  }
 }
 
 .voyage-stage.is-ready .voyage-canvas,
@@ -129,8 +257,22 @@
     top: 50%;
     z-index: 2;
     display: block;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgb(247 247 242 / 0.12);
+    border-radius: 24px;
+    background: rgb(5 24 21 / 0.3);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     transform: translateY(-50%);
-    transition: opacity 0.5s var(--ease);
+    transition:
+      opacity 0.5s var(--ease),
+      background-color 0.5s var(--ease),
+      border-color 0.5s var(--ease);
+  }
+
+  .voyage-stage[data-tone='light'] .voyage-progress {
+    border-color: var(--line);
+    background: rgb(247 247 242 / 0.66);
   }
 
   .voyage-stage[data-chapter='0'] .voyage-progress {
@@ -254,7 +396,7 @@
 .hero-title .line > span {
   display: inline-block;
   animation: rise 1.3s var(--ease) both;
-  animation-delay: calc(var(--i) * 140ms + 120ms);
+  animation-delay: calc(var(--intro, 0s) + var(--i) * 140ms + 120ms);
 }
 
 .hero-title em {
@@ -262,7 +404,7 @@
 }
 
 .hero-title .line:last-child > span {
-  color: var(--sea-300);
+  color: var(--sea-200);
 }
 
 .hero-lead {
@@ -271,7 +413,7 @@
   font-size: var(--fs-lead);
   line-height: 1.5;
   color: rgb(247 247 242 / 0.84);
-  animation: fade-up 1.2s var(--ease) 0.5s both;
+  animation: fade-up 1.2s var(--ease) calc(var(--intro, 0s) + 0.5s) both;
 }
 
 .hero-actions {
@@ -279,7 +421,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: clamp(2rem, 4vw, 2.75rem);
-  animation: fade-up 1.2s var(--ease) 0.65s both;
+  animation: fade-up 1.2s var(--ease) calc(var(--intro, 0s) + 0.65s) both;
 }
 
 .hero-meta {

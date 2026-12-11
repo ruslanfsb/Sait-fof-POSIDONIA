@@ -4,6 +4,7 @@
  * mouse. Respects prefers-reduced-motion (discrete scenes, no ambient motion),
  * pauses when off-screen and starts only after the page is idle.
  */
+import { whenIdle } from '../idle.ts';
 import { createCaustics, type Caustics } from './caustics.ts';
 import { VoyageRenderer, type Pointer } from './renderer.ts';
 import { buildScenes, SCENE_COUNT, type SceneSet } from './scenes.ts';
@@ -15,17 +16,6 @@ function holdEase(p: number): number {
   const k = Math.floor(p);
   const t = clamp01((p - k - 0.18) / 0.64);
   return Math.min(SCENE_COUNT - 1, k + t * t * (3 - 2 * t));
-}
-
-function whenIdle(fn: () => void): void {
-  const run = () => {
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
-      .requestIdleCallback;
-    if (ric) ric(fn, { timeout: 1500 });
-    else window.setTimeout(fn, 300);
-  };
-  if (document.readyState === 'complete') run();
-  else window.addEventListener('load', run, { once: true });
 }
 
 export function initVoyage(): void {
@@ -71,6 +61,7 @@ export function initVoyage(): void {
     stage.style.setProperty('--shore', shore.toFixed(3));
     stage.style.setProperty('--lab', lab.toFixed(3));
     stage.style.setProperty('--tags', clamp01(scene - 5).toFixed(3));
+    stage.style.setProperty('--depth', clamp01(scene / 2).toFixed(3));
     stage.dataset.tone = sea > 0.5 ? 'dark' : 'light';
     const chapter = Math.round(progress);
     if (chapter !== activeChapter) {
@@ -208,6 +199,8 @@ export function initVoyage(): void {
       pointer.y = e.clientY - r.top;
       pointerNX = pointer.x / Math.max(1, r.width);
       pointerNY = 1 - pointer.y / Math.max(1, r.height);
+      stage.style.setProperty('--px', (pointerNX - 0.5).toFixed(3));
+      stage.style.setProperty('--py', (0.5 - pointerNY).toFixed(3));
       pointerTarget = 1;
       requestFrame();
     });

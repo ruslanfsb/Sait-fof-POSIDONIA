@@ -1,13 +1,16 @@
 import {
   about,
+  band,
   company,
   contact,
   faq,
   footer,
   hero,
   innovations,
+  marquee,
   navigation,
   partnership,
+  photos,
   processStages,
   roadmap,
   story,
@@ -15,6 +18,7 @@ import {
   team,
   type Chapter,
   type Founder,
+  type Photo,
   type Product,
 } from '../content/site.ts';
 import { CONTACT_COPY, contactMode } from '../shared/contact-mode.ts';
@@ -71,6 +75,20 @@ function button(label: string, href: string, variant: string, extra: Markup | st
 }
 
 const activeSocials = (): { label: string; url: string }[] => company.socials.filter((s) => s.url.trim());
+
+/** Responsive photo: AVIF and WebP sources with a JPEG fallback. */
+function picture(photo: Photo, opts: { className: string; sizes: string; decorative?: boolean; eager?: boolean }): Markup {
+  const srcset = (ext: string): string => photo.widths.map((w) => `photos/${photo.name}-${w}.${ext} ${w}w`).join(', ');
+  const largest = photo.widths[photo.widths.length - 1]!;
+  const loading = opts.eager ? html`fetchpriority="high"` : html`loading="lazy"`;
+  return html`<picture class="${opts.className}">
+    <source type="image/avif" srcset="${srcset('avif')}" sizes="${opts.sizes}">
+    <source type="image/webp" srcset="${srcset('webp')}" sizes="${opts.sizes}">
+    <img src="photos/${photo.name}-${largest}.jpg" alt="${opts.decorative ? '' : photo.alt}" width="${photo.width}" height="${photo.height}" ${loading} decoding="async">
+  </picture>`;
+}
+
+const photoCredit = (photo: Photo): string => `Photo: ${photo.author}, ${photo.license}`;
 
 /* ------------------------------------------------------------------ */
 /* Header & mobile menu                                                */
@@ -176,9 +194,17 @@ export function voyageSection(): Markup {
       <div class="voyage-bg voyage-bg--sea" aria-hidden="true"></div>
       <div class="voyage-bg voyage-bg--shore" aria-hidden="true"></div>
       <div class="voyage-bg voyage-bg--lab" aria-hidden="true"></div>
+      <div class="voyage-photo voyage-photo--sea" aria-hidden="true" data-voyage-photo>
+        ${picture(photos.meadow, { className: 'voyage-photo-pic', sizes: '100vw', decorative: true, eager: true })}
+      </div>
+      <div class="voyage-photo voyage-photo--shore" aria-hidden="true">
+        ${picture(photos.neptuneBall, { className: 'voyage-photo-pic', sizes: '100vw', decorative: true })}
+      </div>
       <canvas class="voyage-gl" aria-hidden="true" data-voyage-gl></canvas>
       <canvas class="voyage-canvas" aria-hidden="true" data-voyage-canvas></canvas>
       <div class="voyage-shade" aria-hidden="true"></div>
+      <p class="voyage-credit voyage-credit--sea mono" aria-hidden="true">${photos.meadow.caption} · ${photoCredit(photos.meadow)}</p>
+      <p class="voyage-credit voyage-credit--shore mono" aria-hidden="true">${photos.neptuneBall.caption} · ${photoCredit(photos.neptuneBall)}</p>
       <ul class="voyage-tags" aria-hidden="true" data-voyage-tags>
         ${innovations.products.map((p, i) => html`<li data-tag="${i}"><span class="mono">${pad2(i + 1)}</span>${p.name}</li>`)}
       </ul>
@@ -228,12 +254,40 @@ export function aboutSection(): Markup {
 }
 
 /* ------------------------------------------------------------------ */
+/* Photo band: the meadow opens up to full bleed                       */
+/* ------------------------------------------------------------------ */
+
+export function bandSection(): Markup {
+  const photo = photos.meadowFish;
+  return html`<section class="band" aria-labelledby="band-title" data-band>
+    <div class="band-pin" data-band-pin>
+      <div class="band-frame" data-band-frame>
+        ${picture(photo, { className: 'band-pic', sizes: '100vw' })}
+        <div class="band-copy container">
+          <p class="band-label mono">${band.label}</p>
+          <h2 class="band-title" id="band-title">${emph(band.title)}</h2>
+          <p class="band-text">${band.text}</p>
+        </div>
+        <p class="band-credit mono">${photo.caption} · ${photoCredit(photo)}</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+export function marqueeBand(): Markup {
+  const run = html`<span class="marquee-run">${marquee.map((word) => html`<span class="marquee-word">${word}</span><span class="marquee-star">✦</span>`)}</span>`;
+  return html`<div class="marquee" aria-hidden="true" data-marquee>
+    <div class="marquee-skew" data-marquee-skew><div class="marquee-track" data-marquee-track>${run}${run}</div></div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
 /* Innovations ("specimen cabinet")                                     */
 /* ------------------------------------------------------------------ */
 
 function specimen(p: Product, i: number): Markup {
   return html`<article class="specimen${i % 2 ? ' specimen--flip' : ''}" data-reveal aria-labelledby="specimen-${i + 1}">
-    <div class="specimen-visual" data-lens>
+    <div class="specimen-visual" data-lens data-cursor="Inspect">
       <img class="specimen-art" src="art/${p.art}.svg" alt="Illustration of ${p.name.toLowerCase()} (conceptual)" width="600" height="440" loading="lazy" decoding="async">
       <div class="lens" aria-hidden="true"><div class="lens-view" data-lens-view><img src="art/${p.art}-micro.svg" alt="" width="600" height="440" loading="lazy" decoding="async"></div></div>
       <p class="specimen-hint mono" aria-hidden="true"><span class="hint-pointer">Move to inspect the structure</span><span class="hint-touch">Micro-structure, illustrated</span></p>
@@ -565,6 +619,12 @@ export function siteFooter(base: string): Markup {
       </div>
       <a class="footer-wordmark" href="${base ? base : '#top'}" aria-label="POSIDONIA — back to top">${brandWordmark('footer-wordmark-svg')}</a>
       <p class="footer-stage">${footer.stageNote}</p>
+      <p class="footer-credits">Photography via Wikimedia Commons, cropped, resized and colour-graded:
+        ${Object.values(photos).map(
+          (p, i, all) => html`<a href="${p.sourceUrl}" target="_blank" rel="noopener noreferrer">${p.caption}<span class="sr-only"> (opens in a new tab)</span></a> by ${p.author}, <a href="${p.licenseUrl}" target="_blank" rel="noopener noreferrer">${p.license}<span class="sr-only"> (opens in a new tab)</span></a>${i < all.length - 1 ? '; ' : '.'}`,
+        )}
+        Adapted images are shared under the same licences.
+      </p>
       <div class="footer-bottom">
         <p>© ${company.copyrightYear} ${company.name}. All rights reserved.</p>
         <a href="privacy.html">Privacy Policy</a>

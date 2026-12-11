@@ -392,6 +392,18 @@ html.menu-locked {
   color: var(--fg-muted);
 }
 
+.footer-credits {
+  margin-top: 0.75rem;
+  max-width: 60rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+
+.footer-credits a {
+  color: inherit;
+}
+
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;
@@ -406,5 +418,214 @@ html.menu-locked {
   .footer-top {
     grid-template-columns: 1.5fr 1fr 0.8fr;
     gap: 3rem;
+  }
+}
+
+/* ==================================================================
+   First-visit curtain (added by the inline script in <head>)
+   ================================================================== */
+
+.intro {
+  display: none;
+}
+
+html.is-intro {
+  --intro: 1.25s;
+}
+
+html.is-intro .intro {
+  --logo-leaf: url(#pos-leaf-rev);
+  --logo-wave: url(#pos-wave-rev);
+  --logo-ink: var(--paper);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--abyss);
+  color: var(--paper);
+  pointer-events: none;
+  animation: intro-out 1s cubic-bezier(0.76, 0, 0.24, 1) var(--intro) forwards;
+}
+
+.intro-center {
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+}
+
+.intro-mark {
+  width: clamp(3.5rem, 8vw, 5.5rem);
+  height: auto;
+  animation: intro-mark 1.1s var(--ease) both;
+}
+
+.intro-word {
+  display: block;
+  overflow: hidden;
+}
+
+.intro-wordmark {
+  width: clamp(11rem, 30vw, 20rem);
+  height: auto;
+  animation: rise 1s var(--ease) 0.2s both;
+}
+
+.intro-foot {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(1.6rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  color: rgb(247 247 242 / 0.6);
+  animation: fade-up 0.8s var(--ease) 0.3s both;
+}
+
+.intro-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--leaf);
+  transform-origin: left;
+  animation: intro-line 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes intro-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes intro-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}
+
+/* ==================================================================
+   Cursor follower (fine pointers only, created by the motion layer)
+   ================================================================== */
+
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  mix-blend-mode: difference;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease),
+    margin 0.45s var(--ease),
+    background-color 0.45s var(--ease);
+}
+
+.cursor.is-visible {
+  opacity: 1;
+}
+
+.cursor.is-link {
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: -2.125rem 0 0 -2.125rem;
+  background: #fff;
+}
+
+.cursor.is-hidden {
+  opacity: 0;
+}
+
+.cursor.has-label {
+  width: 6rem;
+  height: 6rem;
+  margin: -3rem 0 0 -3rem;
+  border-color: transparent;
+  background: var(--paper);
+  mix-blend-mode: normal;
+  box-shadow: 0 18px 40px -18px rgb(5 24 21 / 0.5);
+}
+
+.cursor-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--green-900);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+
+.cursor.has-label .cursor-label {
+  opacity: 1;
+}
+
+/* GSAP moves magnetic buttons; let it own the transform */
+.has-magnetic .btn {
+  transition-property: background-color, color, border-color;
+}
+
+/* Lines created by SplitText */
+.split-line {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+/* ==================================================================
+   Page-to-page transition (cross-document View Transitions)
+   ================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 0.7s cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: vt-in 0.9s cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0.4;
+    transform: translateY(-6%) scale(0.97);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
