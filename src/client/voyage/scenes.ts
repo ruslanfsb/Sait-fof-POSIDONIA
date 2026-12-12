@@ -8,7 +8,7 @@
  *  0 hero      — meadow, suspended particles
  *  1 plant     — meadow
  *  2 renewal   — leaves detach and drift
- *  3 shore     — leaves form a banquette on the beach, sand, Neptune balls
+ *  3 shore     — leaves settle on the beach (the photograph takes over)
  *  4 prepare   — leaves lifted and dried, sand falls away through a sieve
  *  5 fiber     — aligned fibers in a long hank
  *  6 material  — loose-fill heap, board, pellets
@@ -81,8 +81,6 @@ export interface Particles {
 }
 
 export interface Overlays {
-  /** Beach line from (x0, y0) to (x1, y1). */
-  beach: { x0: number; y0: number; x1: number; y1: number };
   sieveY: number;
   sieveX0: number;
   sieveX1: number;
@@ -117,7 +115,7 @@ export function computeLayout(W: number, H: number): Layout {
   const mobile = W < 760 || W / H < 0.85;
   const view: Box = mobile
     ? { x: W * 0.06, y: H * 0.1, w: W * 0.88, h: H * 0.32 }
-    : { x: W * 0.44, y: H * 0.17, w: W * (W >= 1080 ? 0.42 : 0.5), h: H * 0.68 };
+    : { x: W * 0.44, y: H * 0.17, w: W * (W >= 1080 ? 0.37 : 0.5), h: H * 0.68 };
   return { W, H, mobile, view };
 }
 
@@ -402,8 +400,10 @@ export function buildScenes(W: number, H: number): SceneSet {
     }
   }
 
+  // On the shore the photograph carries the scene: particles settle there invisibly.
+  p.o.fill(0, 3 * n, 4 * n);
+
   const overlays: Overlays = {
-    beach,
     sieveY,
     sieveX0: V.x + V.w * 0.04,
     sieveX1: V.x + V.w * 0.96,

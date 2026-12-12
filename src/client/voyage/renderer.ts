@@ -11,7 +11,8 @@ const STAGGER = 0.35;
 const SEGMENTS = 16;
 
 /** Per-scene meadow settings. */
-const BLADE_ALPHA = [1, 1, 0.85, 0, 0, 0, 0];
+/** The meadow photograph sits behind; drawn blades add a moving foreground layer. */
+const BLADE_ALPHA = [0.42, 0.42, 0.32, 0, 0, 0, 0];
 const BLADE_KEEP = [1, 1, 0.68, 0.68, 0.68, 0.68, 0.68];
 
 export interface Pointer {
@@ -80,9 +81,10 @@ export class VoyageRenderer {
     const bladeAlpha = BLADE_ALPHA[k]! + (BLADE_ALPHA[k + 1]! - BLADE_ALPHA[k]!) * f;
     const bladeKeep = BLADE_KEEP[k]! + (BLADE_KEEP[k + 1]! - BLADE_KEEP[k]!) * f;
     const pointerOnMeadow = pointer.strength * clamp01(1.6 - s);
-    if (bladeAlpha > 0.01) this.drawBlades(time, bladeAlpha, bladeKeep, pointer, pointerOnMeadow);
+    // On phones the photograph alone carries the meadow; drawing blades there only costs battery.
+    if (bladeAlpha > 0.01 && !set.layout.mobile) this.drawBlades(time, bladeAlpha, bladeKeep, pointer, pointerOnMeadow);
 
-    this.drawOverlays(time, weight);
+    this.drawOverlays(weight);
     this.drawParticles(k, f, time, pointer, pointerOnMeadow);
   }
 
@@ -138,43 +140,9 @@ export class VoyageRenderer {
     ctx.globalAlpha = 1;
   }
 
-  private drawOverlays(time: number, weight: (t: number) => number): void {
-    const set = this.set!;
-    const o = set.overlays;
-    const { H } = set.layout;
+  private drawOverlays(weight: (t: number) => number): void {
+    const o = this.set!.overlays;
     const ctx = this.ctx;
-
-    // Beach (scene 3)
-    const shore = weight(3);
-    if (shore > 0.01) {
-      const { x0, y0, x1, y1 } = o.beach;
-      ctx.globalAlpha = shore;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x1, H + 2);
-      ctx.lineTo(x0, H + 2);
-      ctx.closePath();
-      const grad = ctx.createLinearGradient(0, Math.min(y0, y1), 0, H);
-      grad.addColorStop(0, '#D8C9A4');
-      grad.addColorStop(1, '#C9B68E');
-      ctx.fillStyle = grad;
-      ctx.fill();
-      // Foam line where the water meets the sand
-      ctx.beginPath();
-      const steps = 40;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const x = x0 + (x1 - x0) * t;
-        const y = y0 + (y1 - y0) * t - 3 + Math.sin(t * 22 + time * 1.4) * 1.6;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = 'rgba(255,255,250,0.85)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
 
     // Sieve (scene 4)
     const sieve = weight(4);

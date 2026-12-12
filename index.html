@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <script>document.documentElement.classList.add('js')</script>
+    <script>(function (d) { d.classList.add('js'); try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('posidonia-intro')) { d.classList.add('is-intro'); sessionStorage.setItem('posidonia-intro', '1'); } } catch (e) {} })(document.documentElement)</script>
     <!--render:head:home-->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">

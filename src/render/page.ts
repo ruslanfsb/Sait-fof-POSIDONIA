@@ -1,12 +1,14 @@
 import { company, faq, footer, seo } from '../content/site.ts';
 import type { SiteConfig } from '../shared/contact-mode.ts';
-import { logoSprite } from './brand.ts';
+import { brandMark, brandWordmark, logoSprite } from './brand.ts';
 import { html, raw, type Markup } from './html.ts';
 import {
   aboutSection,
+  bandSection,
   contactSection,
   faqSection,
   innovationsSection,
+  marqueeBand,
   partnershipSection,
   roadmapSection,
   siteFooter,
@@ -104,12 +106,27 @@ export function renderHead(page: PageId): Markup {
     ${page === 'home' ? structuredData() : ''}`;
 }
 
+/** First-visit curtain; shown only when the inline head script adds `.intro` to <html>. */
+function introCurtain(): Markup {
+  return html`<div class="intro" aria-hidden="true">
+    <div class="intro-center">
+      ${brandMark('intro-mark')}
+      <span class="intro-word">${brandWordmark('intro-wordmark')}</span>
+    </div>
+    <p class="intro-foot mono"><span>Sustainable materials</span><span>Cyprus · 35° N</span></p>
+    <span class="intro-line"></span>
+  </div>`;
+}
+
 function homeBody(): Markup {
   return html`${logoSprite()}
+  ${introCurtain()}
   ${siteHeader('')}
   <main id="main">
     ${voyageSection()}
     ${aboutSection()}
+    ${bandSection()}
+    ${marqueeBand()}
     ${innovationsSection()}
     ${sustainabilitySection()}
     ${teamSection()}

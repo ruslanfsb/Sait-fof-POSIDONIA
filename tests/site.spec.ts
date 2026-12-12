@@ -42,7 +42,8 @@ test.describe('home page', () => {
 
   test('preloads the first-screen fonts and serves the material illustrations', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+    // Instrument Serif regular and italic (the hero accent) and Manrope.
+    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(3);
     for (const src of await page.locator('img.specimen-art, .lens-view img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')))) {
       const res = await page.request.get(`/${src}`);
       expect(res.status(), String(src)).toBe(200);

@@ -659,3 +659,77 @@ export const footer = {
   stageNote:
     'POSIDONIA is in research and prototype development. Products described on this website are under development and are not commercially available.',
 };
+
+/* ------------------------------------------------------------------ */
+/* Photography (Wikimedia Commons, free licences — credit is required) */
+/* ------------------------------------------------------------------ */
+
+export interface Photo {
+  /** File prefix in public/photos: <name>-<width>.(avif|webp|jpg) */
+  name: string;
+  width: number;
+  height: number;
+  /** Available widths; the largest also exists as JPEG. */
+  widths: number[];
+  alt: string;
+  caption: string;
+  author: string;
+  authorUrl: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+}
+
+export const photos = {
+  meadow: {
+    name: 'meadow',
+    width: 1280,
+    height: 853,
+    widths: [640, 960, 1280],
+    alt: 'A dense Posidonia oceanica meadow underwater',
+    caption: 'Posidonia meadow, Calanque de Sormiou, France',
+    author: 'Karim Saari',
+    authorUrl: 'https://commons.wikimedia.org/wiki/User:Karim_saari',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Posidonia_oceanica_meadow_-_Underwater_observation_and_exploration_-_Calanque_de_Sormiou_-_2022.jpg',
+  },
+  meadowFish: {
+    name: 'meadow-fish',
+    width: 1280,
+    height: 719,
+    widths: [768, 1280],
+    alt: 'A Posidonia meadow with a school of salema fish swimming above it',
+    caption: 'Posidonia meadow with a school of salema, Calanque de Sormiou, France',
+    author: 'Karim Saari',
+    authorUrl: 'https://commons.wikimedia.org/wiki/User:Karim_saari',
+    license: 'CC BY 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Posidonia_oceanica_meadow_and_school_of_Salema_porgy_-_Exploration_and_observation_-_Calanque_de_Sormiou_-_June_2022.jpg',
+  },
+  neptuneBall: {
+    name: 'neptune-ball',
+    width: 1280,
+    height: 960,
+    widths: [768, 1280],
+    alt: 'A Neptune ball of Posidonia fibers on a sandy Mediterranean beach',
+    caption: 'Neptune ball — Posidonia fibers rolled by the waves',
+    author: 'Ezu (Martino A. Sabia)',
+    authorUrl: 'https://www.flickr.com/photos/ezu/',
+    license: 'CC BY-SA 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Posidonia_oceanica_spheroid.jpg',
+  },
+} satisfies Record<string, Photo>;
+
+/** Full-bleed photo moment between "About" and "Materials". */
+export const band = {
+  label: 'The source',
+  title: 'Protected. *Never harvested.*',
+  text: 'Posidonia meadows are a priority habitat in the EU. We work only with suitable leaves the meadow has already shed — collected legally, with the necessary permissions.',
+};
+
+/** Words in the moving band. */
+export const marquee = ['Seagrass', 'Fiber', 'Insulation', 'Eco-plastic', 'Cyprus', 'Circular by design'];
